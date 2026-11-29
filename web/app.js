@@ -352,6 +352,23 @@ async function init() {
   } catch (_) { toast("Could not load the shop. Please restart the Python server."); }
   try { const saved = JSON.parse(localStorage.getItem("rojak-chat-v1") || "null"); if (saved) { state.messages = saved.messages || []; state.lastOpen = saved.lastOpen || 0; } } catch (_) {}
   document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => { closeChat(); showPage(button.dataset.page); }));
+  $("#guest-entry").addEventListener("click", () => {
+    document.body.classList.remove("role-gate");
+    $("#login-screen").setAttribute("aria-hidden", "true");
+  });
+  $("#admin-entry").addEventListener("click", () => {
+    const form = $("#admin-entry-form");
+    form.hidden = false;
+    $("#admin-entry-text").focus();
+  });
+  $("#admin-entry-form").addEventListener("submit", event => {
+    event.preventDefault();
+    if (!$("#admin-entry-text").value.trim()) {
+      $("#admin-entry-text").focus();
+      return;
+    }
+    window.location.href = "/admin";
+  });
   [["#header-support", null], ["#floating-chat", null], ["#band-support", null], ["#story-support", null]].forEach(([selector]) => $(selector).addEventListener("click", () => openChat()));
   $("#hero-shop").addEventListener("click", () => $("#collection").scrollIntoView({ behavior: "smooth" }));
   $("#chat-back").addEventListener("click", closeChat); $("#chat-close").addEventListener("click", closeChat);
