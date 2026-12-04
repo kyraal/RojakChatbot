@@ -51,10 +51,18 @@ def main():
         f"Held-out NER test | P={final_scores.get('ents_p', 0):.3f} "
         f"R={final_scores.get('ents_r', 0):.3f} F1={final_scores.get('ents_f', 0):.3f}"
     )
+    # Per-label scores reveal whether aggregate performance hides a weak class.
+    for label, metrics in final_scores.get("ents_per_type", {}).items():
+        print(
+            f"  {label:<10} P={metrics.get('p', 0):.3f} "
+            f"R={metrics.get('r', 0):.3f} F1={metrics.get('f', 0):.3f}"
+        )
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     nlp.to_disk(OUTPUT)
     print(f"Saved spaCy NER model to: {OUTPUT}")
-    print("Important: this is a small starter corpus. Add independently annotated examples and evaluate on a larger untouched test set before making performance claims.")
+    print("This is a small starter corpus, not production-level evidence.")
+    print("Add independently annotated English/BM/Rojak examples; keep the test split untouched.")
+    print("Restart web_app.py after training so rojak_ner.py loads the saved model.")
 
 
 if __name__ == "__main__":
