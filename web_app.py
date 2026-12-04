@@ -168,7 +168,7 @@ def product_answer(question, product_context=False, entities=None):
     aspect = ASPECTS[aspect_key]
     if product_context and aspect_key == "fit":
         return {"reply": "I don't have reliable sizing feedback for this specific women's cut yet. The available reviews are not tagged by style, so I wouldn't want to promise that its fit matches another garment. Please compare the garment measurements with your own before ordering.", "evidence": [], "type": "insufficient"}
-    entity_terms = " ".join(item["text"] for item in entities)
+    entity_terms = " ".join(item["text"] for item in entities if item["label"] in ("SIZE", "MATERIAL", "COLOUR"))
     query = learning.normalize_rojak(question) + " " + entity_terms + " " + aspect["query"]
     hits = BOT.retrieve(query, top_k=25)
     relevant = []
