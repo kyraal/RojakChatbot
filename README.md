@@ -97,7 +97,7 @@ Open `http://127.0.0.1:8765` for the shop and `http://127.0.0.1:8765/admin` for 
 ### What is implemented
 
 - **Rojak normalization:** a transparent vocabulary table maps approved informal words and phrases to aspect concepts. The normalizer preserves negation words such as `tak` and `not`.
-- **Supervised aspect classification:** word- and character-level TF-IDF features feed a Logistic Regression classifier for fit, fabric, quality, colour and delivery. Low-confidence predictions fall back to clarification / the existing aspect fallback.
+- **Supervised aspect classification:** word- and character-level TF-IDF features feed a Logistic Regression classifier for fit, fabric, quality, colour and delivery. Low-confidence predictions use spaCy entity types (SIZE, MATERIAL, COLOUR) and transparent lexical rules as fallbacks.
 - **Human approval:** chat corrections enter a SQLite queue as pending. Only an explicit admin approval can add a corrected aspect example or vocabulary mapping.
 - **Retrieval integration:** incoming questions and the review index use the same approved vocabulary normalization. After an approval, the word and character TF-IDF matrices are rebuilt from the original review corpus. The original review text remains the evidence shown to users.
 - **Learning dashboard:** pending / approved / rejected counts, vocabulary size, training-example count and classifier evaluation history.
