@@ -68,6 +68,19 @@ DEV_TEXTS = [
 ]
 
 
+TEST_TEXTS = [
+    ("Is the Royal Blue Baju Melayu available in size M?", [("Royal Blue", "COLOUR"), ("Baju Melayu", "PRODUCT"), ("size M", "SIZE")]),
+    ("Kain satin ni sesuai untuk baju kurung?", [("satin", "MATERIAL"), ("baju kurung", "PRODUCT")]),
+    ("Saya beli kurta warna hitam dekat Shopee.", [("kurta", "PRODUCT"), ("hitam", "COLOUR"), ("Shopee", "PLATFORM")]),
+    ("Does size XL fit the Baju Melayu?", [("size XL", "SIZE"), ("Baju Melayu", "PRODUCT")]),
+    ("Warna maroon and material cotton.", [("maroon", "COLOUR"), ("cotton", "MATERIAL")]),
+    ("Order seluar from Lazada.", [("seluar", "PRODUCT"), ("Lazada", "PLATFORM")]),
+    ("Baju kurung warna hijau saiz S.", [("Baju kurung", "PRODUCT"), ("hijau", "COLOUR"), ("saiz S", "SIZE")]),
+    ("Is the chiffon kurta colour purple?", [("chiffon", "MATERIAL"), ("kurta", "PRODUCT"), ("purple", "COLOUR")]),
+    ("Baju Melayu warna gold, size 3.", [("Baju Melayu", "PRODUCT"), ("gold", "COLOUR"), ("size 3", "SIZE")]),
+    ("Kain polyester from TikTok Shop.", [("polyester", "MATERIAL"), ("TikTok Shop", "PLATFORM")]),
+]
+
 def convert(rows):
     result = []
     for text, spans in rows:
