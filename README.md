@@ -115,6 +115,8 @@ Open `http://127.0.0.1:8765` for the shop and `http://127.0.0.1:8765/admin` for 
 - The HTML storefront's products and orders are simulated demo records. The review dataset does not establish those catalogue facts. Reviews are not tagged to the three individual storefront products, so review insights apply to the available collection rather than a verified individual style. The assistant must not present a simulated return policy as verified seller policy.
 - The Streamlit app remains available as the original syllabus/demo interface; the new SQLite approval workflow is currently connected to the HTML/Python server.
 
+**Preliminary language scan of the current 450-review CSV:** the lexical-marker heuristic labels 265 reviews (58.9%) as mixed/Rojak, 181 (40.2%) as Bahasa Melayu, 4 (0.9%) as English and 0 as uncertain. These are heuristic estimates, not manually verified labels; audit a random sample before presenting them as definitive language proportions.
+
 ### Current learning-loop NLP upgrades
 
 - **spaCy NER:** the live chat extracts PRODUCT, COLOUR, SIZE, MATERIAL and PLATFORM entities. A trainable spaCy multilingual (`xx`) NER pipeline is augmented with an EntityRuler for known product-domain vocabulary. The starter corpus is in `ner_training_data.py`; it has separate train, development and held-out test examples. Train it with `python train_ner.py`. The trained model is saved locally to `models/rojak_ner` and is not committed to Git. Until training is run, the EntityRuler fallback remains active.
