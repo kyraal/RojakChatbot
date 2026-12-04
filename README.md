@@ -45,8 +45,9 @@ Open the local URL printed by Streamlit (usually http://localhost:8501).
 | Knowledge-based answers | Review corpus retrieval + cosine similarity + evidence display | Answers are bounded by the customer reviews, not seller policy or live order data. |
 | REGEX / preprocessing | URL, mention, punctuation, repeated-character and whitespace handling | Preserves word content and emoji-independent text. |
 | Morphology | Optional Sastrawi stemming demo | Malay stemming only; not applied to retrieval by default to preserve original forms. |
-| POS tagging | NLTK POS demo | Primarily English; code-mixed accuracy limited. |
+| POS tagging | NLTK Penn Treebank tagger retained as a backend syllabus utility | English-centric; the admin demo has been removed because it was not reliable for BM/Rojak. |
 | Semantic analysis / WSD | NLTK Lesk demo | Demonstration only; weak on Rojak and short contexts. |
+| Named Entity Recognition | spaCy trainable NER + EntityRuler | Extracts PRODUCT, COLOUR, SIZE, MATERIAL and PLATFORM; train locally with the annotated starter corpus. |
 | TF-IDF | Word unigrams/bigrams + character n-grams | Core retrieval method. |
 | Sentiment analysis | Logistic Regression with word/char TF-IDF | Additional feature. Labels are derived from star ratings (1–2 negative, 3 neutral, 4–5 positive), so they are weak/proxy labels. |
 | Evaluation | Stratified hold-out split, accuracy, precision, recall, F1, confusion matrix | Run from Feedback & Learning. Small dataset means results may vary by split. |
@@ -113,6 +114,24 @@ Open `http://127.0.0.1:8765` for the shop and `http://127.0.0.1:8765/admin` for 
 - The learning database is `data/learning.db` and is local to the machine running the Python server. This workflow is intended for a local classroom demonstration; the admin endpoint has no authentication and should not be exposed publicly as-is.
 - The HTML storefront's products and orders are simulated demo records. The review dataset does not establish those catalogue facts. Reviews are not tagged to the three individual storefront products, so review insights apply to the available collection rather than a verified individual style. The assistant must not present a simulated return policy as verified seller policy.
 - The Streamlit app remains available as the original syllabus/demo interface; the new SQLite approval workflow is currently connected to the HTML/Python server.
+
+### Current learning-loop NLP upgrades
+
+- **spaCy NER:** the live chat extracts PRODUCT, COLOUR, SIZE, MATERIAL and PLATFORM entities. A trainable spaCy multilingual (`xx`) NER pipeline is augmented with an EntityRuler for known product-domain vocabulary. The starter corpus is in `ner_training_data.py`; it has separate train, development and held-out test examples. Train it with `python train_ner.py`. The trained model is saved locally to `models/rojak_ner` and is not committed to Git. Until training is run, the EntityRuler fallback remains active.
+- **Entity-aware handling:** extracted SIZE, MATERIAL and COLOUR spans can enrich retrieval and help infer an aspect only when the primary Logistic Regression classifier is uncertain. NER does not invent product availability or product-specific review facts.
+- **Language profile:** the admin dashboard reports English, Bahasa Melayu, mixed/Rojak and uncertain review counts using an explicit lexical-marker heuristic. It is an estimate, not gold-standard language annotation; manually audit a random sample before reporting it as a definitive dataset label.
+- **Spelling robustness:** approved vocabulary normalisation now covers both `size` and `saiz`, plus `jahitan` / `stitching` / `sewing`. A conservative domain typo corrector handles curated variants and only applies fuzzy matching against known vocabulary; unrelated words are left unchanged.
+- **Admin UI:** the POS tagging demo has been removed from the dashboard. The POS implementation remains in the codebase as an English-centric syllabus utility.
+
+Install updated dependencies and train NER:
+
+```bash
+pip install -r requirements.txt
+python train_ner.py
+python web_app.py
+```
+
+**NER evaluation caution:** the starter NER corpus is deliberately small and manually authored for the assignment demonstration. Report the held-out precision, recall and F1 printed by the training script, and expand the annotations with independently labelled examples before claiming robust generalisation to Malaysian Rojak.
 
 ### Suggested evaluation before submission
 
