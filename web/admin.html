@@ -21,10 +21,15 @@
 <div id="topic-results">Select Discover topics to run LDA on the review dataset.</div>
 </section>
 <section>
-<h2>Part-of-speech (POS) tagging demo</h2>
-<p class="muted">Enter a sentence to identify nouns, verbs, adjectives and other grammatical roles. The pretrained NLTK tagger is English-centric, so BM/Rojak tags are exploratory rather than Malay-specific grammatical analysis.</p>
-<div class="row"><input id="pos-input" style="flex:1;min-width:240px" value="Kain ni sangat comfortable and the material feels soft." aria-label="Sentence to tag"><button id="run-pos">Tag sentence</button></div>
-<div id="pos-results"></div>
+<div class="row" style="justify-content:space-between"><h2>Dataset language profile</h2><button id="analyse-language" class="secondary">Analyse language mix</button></div>
+<p class="muted">Estimates English, Bahasa Melayu and mixed/Rojak review proportions using transparent lexical markers. This is a heuristic profile, not gold-standard language annotation.</p>
+<div id="language-results">Select Analyse language mix to inspect the dataset.</div>
+</section>
+<section>
+<div class="row" style="justify-content:space-between"><h2>Named Entity Recognition (spaCy)</h2><span id="ner-mode" class="muted">Checking model…</span></div>
+<p class="muted">Extracts PRODUCT, COLOUR, SIZE, MATERIAL and PLATFORM entities. A trainable spaCy NER model is augmented by a domain EntityRuler for reliable known terms.</p>
+<div class="row"><input id="ner-input" style="flex:1;min-width:240px" value="Saiz M Baju Kurung warna Royal Blue, material cotton, beli dekat Shopee." aria-label="Sentence for NER"><button id="run-ner">Extract entities</button></div>
+<div id="ner-results">Enter a sentence or use the sample to inspect extracted entities.</div>
 </section>
 <script>
 "use strict";
@@ -156,16 +161,35 @@ $("#analyse-topics").addEventListener("click",async()=>{
     const note=document.createElement("p");note.className="muted";note.textContent=r.note||"";node.append(note);
   }catch(error){showError(node,error.message)}
 });
-$("#run-pos").addEventListener("click",async()=>{
-  const node=$("#pos-results"),value=$("#pos-input").value.trim();node.textContent="Tagging sentence…";
+async function loadLanguageProfile(){
+  const node=$("#language-results");node.textContent="Analysing dataset language mix…";
   try{
-    const r=await api("/api/admin/pos",{text:value},60000);
-    node.replaceChildren();
-    const table=document.createElement("table");table.innerHTML="<tr><th>Token</th><th>POS tag</th><th>Meaning</th></tr>";
-    r.tokens.forEach(item=>{const tr=document.createElement("tr");[item.token,item.tag,item.description].forEach((v,i)=>{const td=document.createElement(i?"td":"th");td.textContent=v;tr.append(td)});table.append(tr)});
-    node.append(table);const note=document.createElement("p");note.className="muted";note.textContent=r.note;node.append(note);
+    const r=await api("/api/admin/language",null,30000);node.replaceChildren();
+    const summary=document.createElement("p");summary.textContent="Reviews analysed: "+r.total_reviews+" · Method: "+r.method;node.append(summary);
+    const table=document.createElement("table");table.innerHTML="<tr><th>Language</th><th>Reviews</th><th>Share</th></tr>";
+    Object.keys(r.counts).forEach(label=>{const tr=document.createElement("tr");[label,r.counts[label],r.percentages[label]+"%"].forEach((value,i)=>{const td=document.createElement(i?"td":"th");td.textContent=value;tr.append(td)});table.append(tr)});node.append(table);
+    const note=document.createElement("p");note.className="muted";note.textContent=r.note;node.append(note);
+  }catch(error){showError(node,error.message)}
+}
+async function loadNerStatus(){
+  try{const r=await api("/api/admin/ner/status",null);$("#ner-mode").textContent=r.trained_model_loaded?"Trained spaCy NER + EntityRuler":"EntityRuler fallback · train model with python train_ner.py";}
+  catch(error){$("#ner-mode").textContent="NER unavailable: "+error.message}
+}
+$("#analyse-language").addEventListener("click",loadLanguageProfile);
+$("#run-ner").addEventListener("click",async()=>{
+  const node=$("#ner-results"),value=$("#ner-input").value.trim();node.textContent="Extracting entities…";
+  try{
+    const r=await api("/api/admin/ner",{text:value},30000);node.replaceChildren();
+    const summary=document.createElement("p");summary.textContent=r.entities.length+" entity/entities · "+r.mode;node.append(summary);
+    if(!r.entities.length){showError(node,"No supported entities found. Try mentioning a product, colour, size, material or platform.");return;}
+    const table=document.createElement("table");table.innerHTML="<tr><th>Entity text</th><th>Label</th><th>Character span</th></tr>";
+    r.entities.forEach(entity=>{const tr=document.createElement("tr");[entity.text,entity.label,entity.start_char+"–"+entity.end_char].forEach((value,i)=>{const td=document.createElement(i?"td":"th");td.textContent=value;tr.append(td)});table.append(tr)});node.append(table);
+    const note=document.createElement("p");note.className="muted";note.textContent=r.note;node.append(note);
   }catch(error){showError(node,error.message)}
 });
+load();
+loadLanguageProfile();
+loadNerStatus();
 load();
 </script>
 </body></html>
