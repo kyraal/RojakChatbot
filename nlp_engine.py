@@ -165,7 +165,11 @@ class ReviewAssistant:
                 for key, value in counts.items()
             },
             "method": "Transparent lexical-marker heuristic",
-            "note": "This is an estimated language profile, not ground-truth annotation. Code-switching, short reviews, product labels and borrowed words can affect classification. Manually audit a random sample before reporting the distribution as definitive."
+            "note": "This is an estimated language profile, not ground-truth annotation. Code-switching, short reviews, product labels and borrowed words can affect classification. Review the audit sample below and manually label a larger random sample before reporting the distribution as definitive.",
+            "audit_sample": [
+                {"review_id": str(row.review_id), "predicted_language": classify_language(row.review), "review": str(row.review)[:500]}
+                for _, row in self.df.sample(n=min(20, total), random_state=42).iterrows()
+            ]
         }
 
     def sentiment_distribution(self):
