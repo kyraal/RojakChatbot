@@ -1,6 +1,7 @@
 pandas>=2.0
 numpy>=1.24
 scikit-learn>=1.3
+spacy>=3.7,<4.0
 nltk>=3.8
 Sastrawi>=1.0.1
 gensim>=4.3
