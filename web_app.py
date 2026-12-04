@@ -161,7 +161,11 @@ def detects_aspect(question, entities=None):
     return None
 
 def product_answer(question, product_context=False, entities=None):
-    entities = entities if entities is not None else rojak_ner.extract_entities(question)
+    if entities is None:
+        try:
+            entities = rojak_ner.extract_entities(question)
+        except Exception:
+            entities = []
     aspect_key = detects_aspect(question, entities)
     if not aspect_key:
         return {"reply": "I can help with what customers said about fabric, stitching, colour and delivery. Which part would you like to know about?", "evidence": [], "type": "clarify"}
@@ -229,7 +233,10 @@ def _respond_base(text, context=None):
         return {"reply": "Hi! Happy to help. Ask me about fabric, stitching, delivery reviews or an order. You can mix English and BM—no problem.", "evidence": [], "type": "greeting"}
     if re.search(r"\b(thank|thanks|terima kasih|tq)\b", lower):
         return {"reply": "You're welcome! Let me know if you'd like to check another product detail or an order.", "evidence": [], "type": "social"}
-    entities = rojak_ner.extract_entities(wording)
+    try:
+        entities = rojak_ner.extract_entities(wording)
+    except Exception:
+        entities = []
     return product_answer(wording, context.get("kind") == "product", entities)
 
 
