@@ -19,7 +19,7 @@ _MODE = "not_loaded"
 PATTERNS = {
     "PRODUCT": [
         "baju melayu", "baju kurung", "kurta", "baju", "seluar",
-        "traditional outfit", "traditional wear"
+        "traditional outfit", "traditional wear", "baju melayu", "baju kurung moden"
     ],
     "COLOUR": [
         "royal blue", "deep burgundy", "crimson red", "dusty green",
@@ -33,13 +33,13 @@ PATTERNS = {
         "size xs", "size s", "size m", "size l", "size xl", "size xxl",
         "saiz xs", "saiz s", "saiz m", "saiz l", "saiz xl", "saiz xxl",
         "ukuran xs", "ukuran s", "ukuran m", "ukuran l", "ukuran xl",
-        "size 1", "size 2", "size 3", "size 4", "size 5", "size 6",
-        "saiz 1", "saiz 2", "saiz 3", "saiz 4", "saiz 5", "saiz 6"
+        "size 1", "size 2", "size 3", "size 4", "size 5", "size 6", "size 7", "size 8",
+        "saiz 1", "saiz 2", "saiz 3", "saiz 4", "saiz 5", "saiz 6", "saiz 7", "saiz 8"
     ],
     "MATERIAL": [
         "cotton", "kapas", "satin", "silk", "sutera", "crepe", "chiffon",
         "polyester", "linen", "jersey", "viscose", "rayon", "denim",
-        "kain cotton", "cotton fabric", "cotton blend"
+        "kain cotton", "cotton fabric", "cotton blend", "kain kapas", "cotton satin"
     ],
     "PLATFORM": ["shopee", "tiktok shop", "lazada"]
 }
@@ -109,6 +109,6 @@ def model_status():
         "note": (
             "A trained spaCy NER model is loaded and augmented with domain EntityRuler patterns."
             if _MODE == "trained_spacy_ner_plus_entity_ruler"
-            else "Only high-precision EntityRuler patterns are active. Run python train_ner.py to train and save the statistical NER model."
+            else "Only EntityRuler patterns are active until the statistical model is trained. Run python train_ner.py; then restart the app to load the saved spaCy model."
         )
     }
