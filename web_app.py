@@ -17,8 +17,9 @@ import re
 import threading
 from urllib.parse import urlparse
 
-from nlp_engine import ReviewAssistant, load_reviews
+from nlp_engine import ReviewAssistant, load_reviews, classify_language
 import learning
+import rojak_ner
 
 
 ROOT = Path(__file__).resolve().parent
@@ -133,25 +134,42 @@ def matching_order(text):
     return next((o for o in ORDERS if o["id"] in upper or o["tracking"] in upper), None)
 
 
-def detects_aspect(question):
-    try:
-        return learning.predict_aspect(question)["aspect"]
-    except Exception:
-        # Keep the app usable if model training fails; this is only a fallback.
-        words = set(re.findall(r"\w+", question.lower()))
-        for key, aspect in ASPECTS.items():
-            if words.intersection(aspect["terms"]):
-                return key
-        return None
+def _aspect_from_entities(entities):
+    mapping = {"SIZE": "fit", "MATERIAL": "fabric", "COLOUR": "colour"}
+    return next((mapping[item.get("label")] for item in entities if item.get("label") in mapping), None)
 
-def product_answer(question, product_context=False):
-    aspect_key = detects_aspect(question)
+
+def detects_aspect(question, entities=None):
+    """Use supervised prediction first, then entity-aware and lexical fallbacks."""
+    try:
+        prediction = learning.predict_aspect(question)
+        if prediction.get("aspect"):
+            return prediction["aspect"]
+    except Exception:
+        pass
+    try:
+        entities = entities if entities is not None else rojak_ner.extract_entities(question)
+        inferred = _aspect_from_entities(entities)
+        if inferred:
+            return inferred
+    except Exception:
+        pass
+    words = set(re.findall(r"\w+", learning.normalize_rojak(question).lower()))
+    for key, aspect in ASPECTS.items():
+        if words.intersection(aspect["terms"]):
+            return key
+    return None
+
+def product_answer(question, product_context=False, entities=None):
+    entities = entities if entities is not None else rojak_ner.extract_entities(question)
+    aspect_key = detects_aspect(question, entities)
     if not aspect_key:
         return {"reply": "I can help with what customers said about fabric, stitching, colour and delivery. Which part would you like to know about?", "evidence": [], "type": "clarify"}
     aspect = ASPECTS[aspect_key]
     if product_context and aspect_key == "fit":
         return {"reply": "I don't have reliable sizing feedback for this specific women's cut yet. The available reviews are not tagged by style, so I wouldn't want to promise that its fit matches another garment. Please compare the garment measurements with your own before ordering.", "evidence": [], "type": "insufficient"}
-    query = learning.normalize_rojak(question) + " " + aspect["query"]
+    entity_terms = " ".join(item["text"] for item in entities)
+    query = learning.normalize_rojak(question) + " " + entity_terms + " " + aspect["query"]
     hits = BOT.retrieve(query, top_k=25)
     relevant = []
     seen = set()
@@ -180,7 +198,7 @@ def product_answer(question, product_context=False):
     elif aspect_key == "fit":
         detail = "Some buyers say the size matches the chart, while fit may differ between wearers." if re.search(r"sama.*carta|size accurate|saiz.*betul", combined) else "Buyers' fit experiences vary, so check your measurements against a size chart."
     elif aspect_key == "quality":
-        detail = "There are comments about neat stitching, and some report quality issues." if re.search(r"jahitan kemas|stitch.*neat", combined) and re.search(r"uneven|koyak|rosak|tak kemas", combined) else "Buyers comment on stitching and finish, with varying experiences."
+        detail = "There are comments about neat stitching, and some report quality issues." if re.search(r"jahitan kemas|stitch.*neat|benang.*kemas", combined) and re.search(r"uneven|koyak|rosak|tak kemas|tercabut|terkeluar|benang", combined) else "Buyers comment on stitching and finish, with varying experiences."
     elif aspect_key == "delivery":
         detail = "These are past delivery experiences; I can't guarantee a future delivery time."
     else:
@@ -211,22 +229,14 @@ def _respond_base(text, context=None):
         return {"reply": "Hi! Happy to help. Ask me about fabric, stitching, delivery reviews or an order. You can mix English and BM—no problem.", "evidence": [], "type": "greeting"}
     if re.search(r"\b(thank|thanks|terima kasih|tq)\b", lower):
         return {"reply": "You're welcome! Let me know if you'd like to check another product detail or an order.", "evidence": [], "type": "social"}
-    return product_answer(wording, context.get("kind") == "product")
+    entities = rojak_ner.extract_entities(wording)
+    return product_answer(wording, context.get("kind") == "product", entities)
 
 
 
 def detect_language(text):
-    """Lightweight language-mode detection for English, BM and mixed Rojak."""
-    words = set(re.findall(r"[a-z]+", str(text).lower()))
-    bm_markers = {"saya","aku","awak","anda","dia","kita","kami","tak","tidak","ke","kah","lah","kan","ni","tu","dengan","untuk","boleh","berapa","macam","mana","kenapa","apa","bila","kain","saiz","warna","jahitan","penghantaran","panas","selesa","cantik","muat","ngam","lawa","sampai","lambat","takut"}
-    en_markers = {"the","is","are","was","were","what","how","why","when","where","does","do","can","could","would","should","my","your","this","that","size","fabric","colour","color","stitching","delivery","comfortable","hot","good","bad","same","picture","order","please","i","you"}
-    bm = len(words & bm_markers)
-    en = len(words & en_markers)
-    if bm and en:
-        return "rojak"
-    if bm:
-        return "ms"
-    return "en"
+    """Use the shared, transparent English/BM/Rojak lexical heuristic."""
+    return classify_language(text)
 
 
 def localize_reply(reply, language):
@@ -331,6 +341,10 @@ def respond(text, context=None):
         result = _respond_base(question, context)
         result["reply"] = localize_reply(result.get("reply", ""), language)
     result["language"] = language
+    try:
+        result["entities"] = rojak_ner.extract_entities(question)
+    except Exception:
+        result["entities"] = []
     if question and result.get("type") == "reviews":
         try:
             prediction = learning.predict_aspect(question)
@@ -369,6 +383,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, BOT.sentiment_analysis())
         if path == "/api/admin/topics":
             return self._json(200, BOT.lda_topics())
+        if path == "/api/admin/language":
+            return self._json(200, BOT.language_profile())
+        if path == "/api/admin/ner/status":
+            try:
+                return self._json(200, rojak_ner.model_status())
+            except Exception as exc:
+                return self._json(503, {"error": str(exc)})
         if path == "/admin":
             path = "/admin.html"
         target = (PUBLIC / (path.lstrip("/") or "index.html")).resolve()
@@ -438,6 +459,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, learning.evaluate_classifier())
             except Exception as exc:
                 return self._json(500, {"error": str(exc)})
+        if self.path == "/api/admin/ner":
+            sample = str(payload.get("text", "")).strip()[:500]
+            if not sample:
+                return self._json(400, {"error": "Enter a sentence to analyse."})
+            try:
+                return self._json(200, {"text": sample, "entities": rojak_ner.extract_entities(sample), **rojak_ner.model_status()})
+            except Exception as exc:
+                return self._json(503, {"error": str(exc)})
         if self.path == "/api/admin/pos":
             sample = str(payload.get("text", "")).strip()[:500]
             if not sample:
