@@ -71,7 +71,7 @@ def get_nlp():
         else:
             nlp = spacy.blank("xx")
             _MODE = "entity_ruler_fallback_training_required"
-        ruler = nlp.add_pipe("entity_ruler", last=True, config={"overwrite_ents": False})
+        ruler = nlp.add_pipe("entity_ruler", last=True, config={"overwrite_ents": False, "phrase_matcher_attr": "LOWER"})
         ruler.add_patterns(_build_patterns())
         _NLP = nlp
         return _NLP
