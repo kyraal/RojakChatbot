@@ -37,6 +37,9 @@ SEED_EXAMPLES = [
     ("does the cloth feel hot", "fabric"), ("kain jenis apa", "fabric"),
     ("material ni itchy ke", "fabric"), ("tak panas bila outdoor", "fabric"),
     ("jahitan kemas ke", "quality"), ("stitching nampak sloppy", "quality"),
+    ("jahitan tak kemas dekat lengan", "quality"), ("benang tercabut dekat tepi", "quality"),
+    ("loose stitching around the seam", "quality"), ("jahitn ni kemas tak", "quality"),
+    ("sewing dekat bahagian bawah okay ke", "quality"), ("finishing jahitan nampak kasar", "quality"),
     ("ada benang terkeluar tak", "quality"), ("quality tahan lama ke", "quality"),
     ("baju senang koyak tak", "quality"), ("finishing dia neat ke", "quality"),
     ("ada defect atau lubang", "quality"), ("zipper kuat tak", "quality"),
@@ -67,7 +70,10 @@ DEFAULT_VOCAB = {
     "sloppy": "quality", "kemas": "quality", "jahitan": "quality",
     "jahit": "quality", "stitching": "quality", "stitch": "quality",
     "sewing": "quality", "workmanship": "quality", "finishing": "quality",
-    "benang terkeluar": "quality", "rabak": "quality", "koyak": "quality",
+    "benang terkeluar": "quality", "benang tercabut": "quality",
+    "loose thread": "quality", "loose stitching": "quality",
+    "jahitan kemas": "quality", "jahitan tak kemas": "quality",
+    "rabak": "quality", "koyak": "quality",
     "rosak": "quality", "kualiti": "quality", "quality": "quality",
     # Colour / appearance.
     "lawa": "colour", "cun": "colour", "cantik": "colour",
@@ -82,14 +88,14 @@ DEFAULT_VOCAB = {
 # Conservative, domain-specific spelling correction. Fuzzy matching is only
 # attempted against known domain vocabulary; arbitrary words are not rewritten.
 TYPO_CORRECTIONS = {
-    "matarial": "material", "materail": "material", "matrial": "material",
-    "jahitn": "jahitan", "jahiitan": "jahitan", "jahittan": "jahitan",
+    "matarial": "material", "materail": "material", "matrial": "material", "materiall": "material",
+    "jahitn": "jahitan", "jahiitan": "jahitan", "jahittan": "jahitan", "jahitann": "jahitan",
     "stiching": "stitching", "stitchng": "stitching",
-    "comftable": "comfortable", "comfortble": "comfortable",
+    "comftable": "comfortable", "comfortble": "comfortable", "comfortablee": "comfortable",
     "delivry": "delivery", "deliveri": "delivery",
     "penghantarn": "penghantaran", "pengantaran": "penghantaran",
     "colur": "colour", "clour": "colour", "warnaa": "warna",
-    "szie": "size", "siize": "size", "saizz": "saiz",
+    "szie": "size", "siize": "size", "saizz": "saiz", "ketattt": "ketat",
 }
 
 def _correct_known_typos(text, known_terms=None):
