@@ -61,7 +61,8 @@ DEFAULT_VOCAB = {
     "lembut": "fabric", "breathable": "fabric", "comfy": "fabric",
     "selesa": "fabric", "panas": "fabric", "material": "fabric",
     "fabric": "fabric", "kain": "fabric", "cotton": "fabric",
-    "sejuk": "fabric", "gatal": "fabric",
+    "sejuk": "fabric", "gatal": "fabric", "comfortable": "fabric", "comfort": "fabric",
+    "soft": "fabric", "hot": "fabric", "cool": "fabric", "itchy": "fabric",
     # Construction / quality, including jahitan and English equivalents.
     "sloppy": "quality", "kemas": "quality", "jahitan": "quality",
     "jahit": "quality", "stitching": "quality", "stitch": "quality",
