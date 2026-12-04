@@ -27,21 +27,12 @@ def main():
     for label in LABELS:
         ner.add_label(label)
 
-    train_examples = [
-        Example.from_dict(nlp.make_doc(text), annotation)
-        for text, annotation in train_rows
-    ]
-    dev_examples = [
-        Example.from_dict(nlp.make_doc(text), annotation)
-        for text, annotation in dev_rows
-    ]
-    test_examples = [
-        Example.from_dict(nlp.make_doc(text), annotation)
-        for text, annotation in test_rows
-    ]
+    train_examples = [Example.from_dict(nlp.make_doc(text), annotation) for text, annotation in train_rows]
+    dev_examples = [Example.from_dict(nlp.make_doc(text), annotation) for text, annotation in dev_rows]
+    test_examples = [Example.from_dict(nlp.make_doc(text), annotation) for text, annotation in test_rows]
+
     optimizer = nlp.initialize(lambda: train_examples)
     random.seed(42)
-
     for epoch in range(35):
         random.shuffle(train_examples)
         losses = {}
@@ -57,8 +48,8 @@ def main():
 
     final_scores = nlp.evaluate(test_examples)
     print(
-        f\"Held-out NER test | P={final_scores.get('ents_p', 0):.3f} "
-        f\"R={final_scores.get('ents_r', 0):.3f} F1={final_scores.get('ents_f', 0):.3f}\"
+        f"Held-out NER test | P={final_scores.get('ents_p', 0):.3f} "
+        f"R={final_scores.get('ents_r', 0):.3f} F1={final_scores.get('ents_f', 0):.3f}"
     )
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     nlp.to_disk(OUTPUT)
