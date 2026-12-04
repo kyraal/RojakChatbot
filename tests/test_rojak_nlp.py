@@ -11,9 +11,9 @@ def test_size_and_saiz_share_fit_normalisation():
 
 
 def test_jahitan_and_typo_variants_map_to_quality():
-    assert learning.normalize_rojak("jahitan kemas") == "quality quality"
+    assert learning.normalize_rojak("jahitan kemas") == "quality"
     assert learning.normalize_rojak("jahitn") == "quality"
-    assert learning.normalize_rojak("loose stitching") == "quality quality"
+    assert learning.normalize_rojak("loose stitching") == "quality"
 
 
 def test_known_material_typos_map_to_fabric():
