@@ -42,6 +42,13 @@ TRAIN_TEXTS = [
     ("This cotton blend feels lightweight.", [("cotton blend", "MATERIAL")]),
     ("Baju Melayu navy blue tu masih ada?", [("Baju Melayu", "PRODUCT"), ("navy blue", "COLOUR")]),
     ("I purchased the outfit on Shopee Malaysia.", [("outfit", "PRODUCT"), ("Shopee", "PLATFORM")]),
+    ("Kain kapas untuk Baju Kurung warna biru.", [("kapas", "MATERIAL"), ("Baju Kurung", "PRODUCT"), ("biru", "COLOUR")]),
+    ("Saiz 8 untuk baju kanak-kanak ada?", [("Saiz 8", "SIZE"), ("baju", "PRODUCT")]),
+    ("Baju kurung moden in dusty pink, size S.", [("Baju kurung moden", "PRODUCT"), ("dusty pink", "COLOUR"), ("size S", "SIZE")]),
+    ("Cotton satin material ni sesuai untuk kurta?", [("Cotton satin", "MATERIAL"), ("kurta", "PRODUCT")]),
+    ("Saya order dekat TikTok Shop, warna emas.", [("TikTok Shop", "PLATFORM"), ("emas", "COLOUR")]),
+    ("Is the baju kurung available in size 7?", [("baju kurung", "PRODUCT"), ("size 7", "SIZE")]),
+    ("Kain kapas ni lembut ke?", [("kapas", "MATERIAL")]),
     ("Kain sutera ni lembut.", [("sutera", "MATERIAL")]),
     ("Baju kurung warna ungu dan putih.", [("Baju kurung", "PRODUCT"), ("ungu", "COLOUR"), ("putih", "COLOUR")]),
     ("Size XXL untuk kurta lelaki.", [("Size XXL", "SIZE"), ("kurta", "PRODUCT")]),
@@ -65,6 +72,8 @@ DEV_TEXTS = [
     ("Order from TikTok Shop, material satin.", [("TikTok Shop", "PLATFORM"), ("satin", "MATERIAL")]),
     ("Kurta warna maroon untuk size XL.", [("Kurta", "PRODUCT"), ("maroon", "COLOUR"), ("size XL", "SIZE")]),
     ("Saya beli seluar dekat Lazada.", [("seluar", "PRODUCT"), ("Lazada", "PLATFORM")]),
+    ("Baju kurung moden warna dusty pink.", [("Baju kurung moden", "PRODUCT"), ("dusty pink", "COLOUR")]),
+    ("Kain kapas untuk saiz XL.", [("kapas", "MATERIAL"), ("saiz XL", "SIZE")]),
 ]
 
 
@@ -79,6 +88,8 @@ TEST_TEXTS = [
     ("Is the chiffon kurta colour purple?", [("chiffon", "MATERIAL"), ("kurta", "PRODUCT"), ("purple", "COLOUR")]),
     ("Baju Melayu warna gold, size 3.", [("Baju Melayu", "PRODUCT"), ("gold", "COLOUR"), ("size 3", "SIZE")]),
     ("Kain polyester from TikTok Shop.", [("polyester", "MATERIAL"), ("TikTok Shop", "PLATFORM")]),
+    ("Saiz 8 untuk Baju Kurung.", [("Saiz 8", "SIZE"), ("Baju Kurung", "PRODUCT")]),
+    ("Cotton satin kurta in dusty pink.", [("Cotton satin", "MATERIAL"), ("kurta", "PRODUCT"), ("dusty pink", "COLOUR")]),
 ]
 
 def convert(rows):
