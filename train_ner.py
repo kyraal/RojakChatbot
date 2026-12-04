@@ -12,7 +12,7 @@ import spacy
 from spacy.training import Example
 from spacy.util import minibatch
 
-from ner_training_data import LABELS, TRAIN_TEXTS, DEV_TEXTS, convert
+from ner_training_data import LABELS, TRAIN_TEXTS, DEV_TEXTS, TEST_TEXTS, convert
 
 ROOT = Path(__file__).resolve().parent
 OUTPUT = ROOT / "models" / "rojak_ner"
@@ -21,6 +21,7 @@ OUTPUT = ROOT / "models" / "rojak_ner"
 def main():
     train_rows = convert(TRAIN_TEXTS)
     dev_rows = convert(DEV_TEXTS)
+    test_rows = convert(TEST_TEXTS)
     nlp = spacy.blank("xx")  # multilingual tokenizer; domain NER learns the entity labels
     ner = nlp.add_pipe("ner")
     for label in LABELS:
@@ -33,6 +34,10 @@ def main():
     dev_examples = [
         Example.from_dict(nlp.make_doc(text), annotation)
         for text, annotation in dev_rows
+    ]
+    test_examples = [
+        Example.from_dict(nlp.make_doc(text), annotation)
+        for text, annotation in test_rows
     ]
     optimizer = nlp.initialize(lambda: train_examples)
     random.seed(42)
@@ -50,6 +55,11 @@ def main():
                 f"R={scores.get('ents_r', 0):.3f} F1={scores.get('ents_f', 0):.3f}"
             )
 
+    final_scores = nlp.evaluate(test_examples)
+    print(
+        f\"Held-out NER test | P={final_scores.get('ents_p', 0):.3f} "
+        f\"R={final_scores.get('ents_r', 0):.3f} F1={final_scores.get('ents_f', 0):.3f}\"
+    )
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     nlp.to_disk(OUTPUT)
     print(f"Saved spaCy NER model to: {OUTPUT}")
