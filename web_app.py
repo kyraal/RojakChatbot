@@ -170,8 +170,14 @@ def product_answer(question, product_context=False, entities=None):
     if not aspect_key:
         return {"reply": "I can help with what customers said about fabric, stitching, colour and delivery. Which part would you like to know about?", "evidence": [], "type": "clarify"}
     aspect = ASPECTS[aspect_key]
-    if product_context and aspect_key == "fit":
-        return {"reply": "I don't have reliable sizing feedback for this specific women's cut yet. The available reviews are not tagged by style, so I wouldn't want to promise that its fit matches another garment. Please compare the garment measurements with your own before ordering.", "evidence": [], "type": "insufficient"}
+    # The source corpus is for W Baju Melayu, not the displayed women's collection.
+    # Still surface relevant size evidence, but clearly qualify that it is not a
+    # product-specific fit guarantee.
+    fit_caveat = (
+        "Note: the available sizing reviews are for the W Baju Melayu collection, "
+        "not this selected item, so treat them as general customer experiences rather than a size guarantee. "
+        if product_context and aspect_key == "fit" else ""
+    )
     entity_terms = " ".join(item["text"] for item in entities if item["label"] in ("SIZE", "MATERIAL", "COLOUR"))
     query = learning.normalize_rojak(question) + " " + entity_terms + " " + aspect["query"]
     hits = BOT.retrieve(query, top_k=25)
@@ -208,7 +214,7 @@ def product_answer(question, product_context=False, entities=None):
     else:
         detail = "The comments describe how the item looked to those buyers."
     quote = " ".join(relevant[0]["review"].split())[:170]
-    reply = f"About {aspect['label']}: {detail} {overview} For example, one customer wrote: “{quote}”. You can open the original reviews below."
+    reply = f"{fit_caveat}About {aspect['label']}: {detail} {overview} For example, one customer wrote: “{quote}”. You can open the original reviews below."
     return {"reply": reply, "evidence": [{"review": h["review"], "rating": h["rating"]} for h in relevant[:3]], "type": "reviews"}
 
 
