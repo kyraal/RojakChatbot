@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 import re
+import difflib
 import sqlite3
 import csv
 import json
@@ -50,18 +51,70 @@ SEED_EXAMPLES = [
 ]
 
 DEFAULT_VOCAB = {
+    # Fit / sizing: include both English and Bahasa Melayu forms.
     "ngam": "fit", "muat": "fit", "oversize": "fit", "ketat": "fit",
     "longgar": "fit", "true to size": "fit", "saiz": "fit",
+    "size": "fit", "sizes": "fit", "sizing": "fit", "ukuran": "fit",
+    "fit": "fit", "besar": "fit", "kecil": "fit", "labuh": "fit",
+    # Fabric / comfort.
     "bahang": "fabric", "berbahang": "fabric", "rimas": "fabric",
     "lembut": "fabric", "breathable": "fabric", "comfy": "fabric",
-    "selesa": "fabric", "panas": "fabric",
-    "sloppy": "quality", "kemas": "quality",
+    "selesa": "fabric", "panas": "fabric", "material": "fabric",
+    "fabric": "fabric", "kain": "fabric", "cotton": "fabric",
+    "sejuk": "fabric", "gatal": "fabric",
+    # Construction / quality, including jahitan and English equivalents.
+    "sloppy": "quality", "kemas": "quality", "jahitan": "quality",
+    "jahit": "quality", "stitching": "quality", "stitch": "quality",
+    "sewing": "quality", "workmanship": "quality", "finishing": "quality",
     "benang terkeluar": "quality", "rabak": "quality", "koyak": "quality",
+    "rosak": "quality", "kualiti": "quality", "quality": "quality",
+    # Colour / appearance.
     "lawa": "colour", "cun": "colour", "cantik": "colour",
-    "pudar": "colour", "luntur": "colour",
+    "pudar": "colour", "luntur": "colour", "warna": "colour",
+    "colour": "colour", "color": "colour", "shade": "colour",
+    # Delivery.
     "lambat": "delivery", "slow": "delivery", "take ages": "delivery",
-    "sampai": "delivery", "pos": "delivery",
+    "sampai": "delivery", "pos": "delivery", "delivery": "delivery",
+    "shipping": "delivery", "penghantaran": "delivery", "courier": "delivery",
 }
+
+# Conservative, domain-specific spelling correction. Fuzzy matching is only
+# attempted against known domain vocabulary; arbitrary words are not rewritten.
+TYPO_CORRECTIONS = {
+    "matarial": "material", "materail": "material", "matrial": "material",
+    "jahitn": "jahitan", "jahiitan": "jahitan", "jahittan": "jahitan",
+    "stiching": "stitching", "stitchng": "stitching",
+    "comftable": "comfortable", "comfortble": "comfortable",
+    "delivry": "delivery", "deliveri": "delivery",
+    "penghantarn": "penghantaran", "pengantaran": "penghantaran",
+    "colur": "colour", "clour": "colour", "warnaa": "warna",
+    "szie": "size", "siize": "size", "saizz": "saiz",
+}
+
+def _correct_known_typos(text):
+    value = str(text or "").lower()
+    candidates = set()
+    for term in DEFAULT_VOCAB:
+        candidates.update(re.findall(r"[a-z0-9]+", term.lower()))
+    candidates.update(re.findall(r"[a-z0-9]+", " ".join(TYPO_CORRECTIONS.values())))
+    candidates.update({"comfortable", "comfortable", "penghantaran", "jahitan", "stitching"})
+    def replace_token(match):
+        token = match.group(0)
+        if token in TYPO_CORRECTIONS:
+            return TYPO_CORRECTIONS[token]
+        if len(token) < 5 or token.isdigit() or token in candidates:
+            return token
+        matches = difflib.get_close_matches(token, sorted(candidates), n=2, cutoff=0.86)
+        if not matches:
+            return token
+        best = matches[0]
+        if len(matches) > 1:
+            first = difflib.SequenceMatcher(None, token, best).ratio()
+            second = difflib.SequenceMatcher(None, token, matches[1]).ratio()
+            if first - second < 0.04:
+                return token
+        return best
+    return re.sub(r"(?u)\b[\w']+\b", replace_token, value)
 
 def connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -126,12 +179,12 @@ def vocabulary():
     return {r["term"]: r["canonical_aspect"] for r in rows}
 
 def _normalize_with_vocab(text, vocab):
-    """Canonicalize phrases with one explicit vocabulary snapshot."""
-    value = str(text or "").lower()
+    """Correct known domain typos, then canonicalize approved terms to aspects."""
+    value = _correct_known_typos(text)
     for term, aspect in sorted(vocab.items(), key=lambda item: len(item[0]), reverse=True):
-        value = re.sub(r"(?<!\\w)" + re.escape(term.lower()) + r"(?!\\w)",
+        value = re.sub(r"(?<!\w)" + re.escape(term.lower()) + r"(?!\w)",
                        " " + aspect + " ", value, flags=re.IGNORECASE)
-    return re.sub(r"\\s+", " ", value).strip()
+    return re.sub(r"\s+", " ", value).strip()
 
 
 def normalize_rojak(text):
