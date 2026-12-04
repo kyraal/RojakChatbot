@@ -155,3 +155,35 @@ pip install -r requirements.txt
 ```
 
 The HTML chat uses the locally loaded `mesolitica/malaysian-whisper-base` Transformers model. It was fine-tuned for Malaysian Malay (including local Malay) and English (including Manglish). The first voice transcription downloads the model; later recordings reuse it while the Python server remains running. Audio is resampled to 16 kHz and chunked for recordings longer than 30 seconds. Language is not forced, so Whisper attempts automatic detection. No browser language selector or Whisper API key is required. Mixed BM-English code-switching still needs validation with real recordings.
+
+
+## spaCy NER training and validation
+
+The live query pipeline calls `rojak_ner.extract_entities()` and passes the extracted entities into aspect selection and query enrichment. The runtime combines:
+
+- a **statistical spaCy NER model** trained from the project annotation corpus; and
+- a **spaCy EntityRuler** containing high-precision known product, colour, size, material and marketplace terms.
+
+The EntityRuler is a transparent rule-based augmentation. It is not counted as statistical-model performance.
+
+Train the statistical model locally:
+
+```bash
+python train_ner.py
+```
+
+The script reports overall precision, recall and F1 plus per-entity-type metrics on the held-out starter test split. It saves the model to `models/rojak_ner` (the trained binary model is local and should not be committed). Restart `web_app.py` after training so the running process loads the new model.
+
+**NER data limitation:** `ner_training_data.py` is a small manually annotated starter corpus, not a representative benchmark. The test split is intentionally separate from training, but is still too small for broad generalisation claims. Add new English, Bahasa Melayu and Rojak examples from classmates; manually verify entity boundaries and labels; keep the test examples untouched when tuning.
+
+## Regression tests
+
+Run:
+
+```bash
+python -m pytest -q
+```
+
+The tests cover shared `size` / `saiz` normalisation, bilingual stitching terms, known typo handling, preservation of unknown slang, language-mode heuristics and domain entity extraction.
+
+The language dashboard uses an interpretable lexical-marker heuristic. Its proportions are estimates, not gold-standard language identification. For assignment reporting, manually label a random sample of reviews and compare the heuristic against those labels before claiming a definitive English/BM/Rojak distribution.
