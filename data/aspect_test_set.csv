@@ -49,13 +49,13 @@ question,aspect
 "Warna dia lawa ke?",colour
 "When will my delivry arrive?",delivery
 "Penghantarn cepat tak?",delivery
-"Is the szie M true to size?",fit
-"Saiz chart accurate for petite buyers?",fit
-"Is this matarial breathable?",fabric
-"Kain ni comftable tak?",fabric
-"Jahitn dekat lengan kemas ke?",quality
-"Any loose stiching around the hem?",quality
-"Is the colur same as the photo?",colour
-"Warna merah jambu match gambar?",colour
-"When will my delivry arrive?",delivery
-"Penghantarn cepat tak?",delivery
+"Does szie L run small?",fit
+"Saiz chart ngam tak untuk petite buyers?",fit
+"Is this matarial breathable in hot weather?",fabric
+"Kain ni comftable untuk pakai lama tak?",fabric
+"Jahitn dekat bahagian lengan kemas ke?",quality
+"Any loose stiching along the side seam?",quality
+"Is the colur consistent after washing?",colour
+"Warna merah jambu sama macam gambar?",colour
+"When will my delivry be dispatched?",delivery
+"Penghantarn ke Sabah biasanya berapa hari?",delivery
