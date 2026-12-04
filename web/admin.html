@@ -169,6 +169,11 @@ async function loadLanguageProfile(){
     const table=document.createElement("table");table.innerHTML="<tr><th>Language</th><th>Reviews</th><th>Share</th></tr>";
     Object.keys(r.counts).forEach(label=>{const tr=document.createElement("tr");[label,r.counts[label],r.percentages[label]+"%"].forEach((value,i)=>{const td=document.createElement(i?"td":"th");td.textContent=value;tr.append(td)});table.append(tr)});node.append(table);
     const note=document.createElement("p");note.className="muted";note.textContent=r.note;node.append(note);
+    if(Array.isArray(r.audit_sample)&&r.audit_sample.length){
+      const heading=document.createElement("h3");heading.textContent="Deterministic sample for manual language audit (20 reviews)";node.append(heading);
+      const sampleTable=document.createElement("table");sampleTable.innerHTML="<tr><th>Review ID</th><th>Estimated label</th><th>Review text</th></tr>";
+      r.audit_sample.forEach(item=>{const tr=document.createElement("tr");[item.review_id,item.predicted_language,item.review].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td)});sampleTable.append(tr)});node.append(sampleTable);
+    }
   }catch(error){showError(node,error.message)}
 }
 async function loadNerStatus(){
