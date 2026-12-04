@@ -45,6 +45,45 @@ def rating_to_sentiment(r):
     return 'positive'
 
 
+BM_LANGUAGE_MARKERS = {
+    "saya", "aku", "awak", "anda", "dia", "kita", "kami", "tak", "tidak",
+    "bukan", "yang", "dan", "dengan", "untuk", "boleh", "berapa", "macam",
+    "mana", "kenapa", "apa", "bila", "ni", "tu", "lah", "je", "sangat",
+    "cantik", "selesa", "kain", "baju", "saiz", "warna", "jahitan",
+    "penghantaran", "panas", "muat", "ngam", "lawa", "sampai", "lambat",
+    "bagus", "tebal", "lembut", "anak", "beli", "barang", "cepat"
+}
+EN_LANGUAGE_MARKERS = {
+    "the", "is", "are", "was", "were", "and", "for", "with", "this", "that",
+    "what", "how", "why", "when", "where", "does", "do", "can", "could",
+    "would", "should", "my", "your", "size", "fabric", "colour", "color",
+    "stitching", "delivery", "comfortable", "comfort", "good", "bad", "same",
+    "picture", "order", "please", "i", "you", "it", "very", "not", "have",
+    "material", "soft", "fast", "shipping", "seller", "review", "nice",
+    "quality", "fit", "small", "large", "arrived", "received"
+}
+
+
+def classify_language(text):
+    """Transparent lexical language-mode estimate for English/BM/Rojak text.
+
+    This is an interpretable heuristic, not a trained language-identification
+    model. Very short or marker-free text is labelled uncertain.
+    """
+    tokens = re.findall(r"[a-z]+", str(text or "").lower())
+    if not tokens:
+        return "uncertain"
+    bm_hits = sum(token in BM_LANGUAGE_MARKERS for token in tokens)
+    en_hits = sum(token in EN_LANGUAGE_MARKERS for token in tokens)
+    if bm_hits and en_hits:
+        return "rojak"
+    if bm_hits:
+        return "ms"
+    if en_hits:
+        return "en"
+    return "uncertain"
+
+
 def clean_text(text):
     text=html.unescape(str(text)).lower()
     text=re.sub(r'https?://\S+|www\.\S+',' ',text)
@@ -111,6 +150,23 @@ class ReviewAssistant:
         if found:
             return "The retrieved reviews discuss " + ', '.join(found[:-1]) + (" and " if len(found)>1 else "") + (found[-1] if found else "") + ". The review excerpts provide the specific positive and negative experiences behind this summary."
         return "The retrieved reviews contain related customer comments, but the available text does not support a more specific theme summary."
+
+    def language_profile(self):
+        """Summarise English/BM/Rojak mix using the transparent lexical heuristic."""
+        labels = self.df.review.astype(str).map(classify_language)
+        counts = labels.value_counts().reindex(["en", "ms", "rojak", "uncertain"], fill_value=0)
+        total = int(len(labels))
+        names = {"en": "English", "ms": "Bahasa Melayu", "rojak": "Mixed / Rojak", "uncertain": "Uncertain"}
+        return {
+            "total_reviews": total,
+            "counts": {names[key]: int(value) for key, value in counts.items()},
+            "percentages": {
+                names[key]: round((int(value) / total) * 100, 1) if total else 0.0
+                for key, value in counts.items()
+            },
+            "method": "Transparent lexical-marker heuristic",
+            "note": "This is an estimated language profile, not ground-truth annotation. Code-switching, short reviews, product labels and borrowed words can affect classification. Manually audit a random sample before reporting the distribution as definitive."
+        }
 
     def sentiment_distribution(self):
         return self.df.sentiment.value_counts().reindex(['positive','neutral','negative','unknown'],fill_value=0)
