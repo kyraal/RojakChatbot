@@ -6,6 +6,7 @@ The saved model is local under models/rojak_ner and is not committed to Git.
 from __future__ import annotations
 
 import random
+import shutil
 from pathlib import Path
 
 import spacy
@@ -16,6 +17,7 @@ from ner_training_data import LABELS, TRAIN_TEXTS, DEV_TEXTS, TEST_TEXTS, conver
 
 ROOT = Path(__file__).resolve().parent
 OUTPUT = ROOT / "models" / "rojak_ner"
+BEST_OUTPUT = ROOT / "models" / "rojak_ner_best_tmp"
 
 
 def main():
@@ -33,6 +35,9 @@ def main():
 
     optimizer = nlp.initialize(lambda: train_examples)
     random.seed(42)
+    BEST_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    shutil.rmtree(BEST_OUTPUT, ignore_errors=True)
+    best_dev_f1 = -1.0
     for epoch in range(35):
         random.shuffle(train_examples)
         losses = {}
@@ -40,12 +45,21 @@ def main():
             nlp.update(batch, sgd=optimizer, drop=0.25, losses=losses)
         if (epoch + 1) % 5 == 0:
             scores = nlp.evaluate(dev_examples)
+            dev_f1 = float(scores.get("ents_f", 0.0))
             print(
                 f"Epoch {epoch + 1:02d} | loss={sum(losses.values()):.3f} "
                 f"| dev P={scores.get('ents_p', 0):.3f} "
-                f"R={scores.get('ents_r', 0):.3f} F1={scores.get('ents_f', 0):.3f}"
+                f"R={scores.get('ents_r', 0):.3f} F1={dev_f1:.3f}"
             )
+            # Select the checkpoint using dev data only; the test set stays
+            # untouched until model selection is complete.
+            if dev_f1 > best_dev_f1:
+                best_dev_f1 = dev_f1
+                shutil.rmtree(BEST_OUTPUT, ignore_errors=True)
+                nlp.to_disk(BEST_OUTPUT)
 
+    nlp = spacy.load(BEST_OUTPUT)
+    shutil.rmtree(BEST_OUTPUT, ignore_errors=True)
     final_scores = nlp.evaluate(test_examples)
     print(
         f"Held-out NER test | P={final_scores.get('ents_p', 0):.3f} "
