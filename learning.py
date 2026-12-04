@@ -92,10 +92,10 @@ TYPO_CORRECTIONS = {
     "szie": "size", "siize": "size", "saizz": "saiz",
 }
 
-def _correct_known_typos(text):
+def _correct_known_typos(text, known_terms=None):
     value = str(text or "").lower()
     candidates = set()
-    for term in DEFAULT_VOCAB:
+    for term in (known_terms or DEFAULT_VOCAB):
         candidates.update(re.findall(r"[a-z0-9]+", term.lower()))
     candidates.update(re.findall(r"[a-z0-9]+", " ".join(TYPO_CORRECTIONS.values())))
     candidates.update({"comfortable", "comfortable", "penghantaran", "jahitan", "stitching"})
@@ -181,7 +181,7 @@ def vocabulary():
 
 def _normalize_with_vocab(text, vocab):
     """Correct known domain typos, then canonicalize approved terms to aspects."""
-    value = _correct_known_typos(text)
+    value = _correct_known_typos(text, vocab)
     for term, aspect in sorted(vocab.items(), key=lambda item: len(item[0]), reverse=True):
         value = re.sub(r"(?<!\w)" + re.escape(term.lower()) + r"(?!\w)",
                        " " + aspect + " ", value, flags=re.IGNORECASE)
