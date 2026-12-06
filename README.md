@@ -1,189 +1,78 @@
-# Rojak — Malaysian Rojak Product Enquiry Assistant (Initial Build)
+# RojakChatbot — Malaysian Rojak Product Enquiry Assistant
 
-A Streamlit prototype for the NLP assignment. Users select the Baju Melayu collection represented by Pheiying's Shopee review dataset, ask questions in English/BM/Rojak, retrieve relevant reviews using word- and character-level TF-IDF + cosine similarity, and receive a concise English evidence-based summary.
+A local e-commerce customer-support prototype for answering product-experience questions using a customer-review knowledge base. Users can type or record questions in English, Bahasa Melayu or mixed Malaysian Rojak. The system retrieves supporting reviews and displays the original evidence rather than inventing seller policies.
 
-## Dataset setup
+## Run locally
 
-Download `dataset.csv` from:
-
-https://github.com/pheiying/Sentiment-Analysis-on-Out-Of-Vocabulary-OOV-Malaysia-Rojak-Language/blob/main/Dataset/dataset.csv
-
-Save it as `data/dataset.csv` in this project. The app detects common column names; the Pheiying file uses `No.`, `Author`, `Rating`, `Review`.
-
-**Dataset scope:** this source represents reviews for W Baju Melayu on Shopee. The CSV does not include a product ID/category field, so the first build intentionally offers one collection rather than inventing multiple product listings.
-
-## Run locally (macOS / Windows)
+Use Python 3.11:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate       # macOS/Linux
-# .venv\\Scripts\\activate    # Windows PowerShell
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-streamlit run app.py
+cd ~/RojakChatbot
+python3 -m venv venv311
+source venv311/bin/activate
+python3 -m pip install --upgrade pip
+python3 -m pip install -r requirements.txt
+python3 web_app.py
 ```
 
-Open the local URL printed by Streamlit (usually http://localhost:8501).
+Open `http://127.0.0.1:8765`. The admin dashboard is at `http://127.0.0.1:8765/admin`.
 
-## Main user flow
+The first voice transcription downloads the Malaysian Whisper model from Hugging Face. A working internet connection is required for that first download.
 
-1. Select **Baju Melayu Collection**.
-2. Choose a suggested prompt or type a question in English, BM or Rojak.
-3. Optional: record a voice question; the local Mesolitica Malaysian Whisper backend attempts automatic language detection and transcribes English, Bahasa Melayu and mixed speech. Code-switching accuracy should be tested with real recordings.
-4. Preprocessing cleans text and retains useful informal spellings.
-5. Reviews are ranked using a blend of word n-gram and character n-gram TF-IDF cosine similarity.
-6. The assistant summarises the retrieved themes in English and shows the original review evidence.
-7. Users can submit corrections in Feedback & Learning.
+## User workflow
 
-## NLP / assignment coverage
+1. Select the Baju Melayu collection.
+2. Ask a question by typing or recording it.
+3. For voice input, review and edit the transcript in the message box, then press Send.
+4. The chatbot predicts the enquiry aspect, retrieves relevant customer reviews and displays evidence.
+5. Users can submit corrections. Corrections remain pending until an admin reviews and approves them.
 
-| Requirement / syllabus | Initial implementation | Notes |
-|---|---|---|
-| Speech-to-text | Optional microphone + Mesolitica Malaysian Whisper (`mesolitica/malaysian-whisper-base`) | Requires microphone permission and internet; code-switching can be imperfect. |
-| Slang / informal language | Character n-gram TF-IDF retrieval + regex normalisation | No manually hardcoded slang dictionary. This handles spelling variation statistically, not guaranteed slang understanding. |
-| Human correction | Feedback form writes `corrections.csv` | Saved feedback is not automatically a verified fact or automatically retrained in this build. |
-| Knowledge-based answers | Review corpus retrieval + cosine similarity + evidence display | Answers are bounded by the customer reviews, not seller policy or live order data. |
-| REGEX / preprocessing | URL, mention, punctuation, repeated-character and whitespace handling | Preserves word content and emoji-independent text. |
-| Morphology | Optional Sastrawi stemming demo | Malay stemming only; not applied to retrieval by default to preserve original forms. |
-| Semantic analysis / WSD | NLTK Lesk demo | Demonstration only; weak on Rojak and short contexts. |
-| Named Entity Recognition | spaCy trainable NER + EntityRuler | Extracts PRODUCT, COLOUR, SIZE, MATERIAL and PLATFORM; train locally with the annotated starter corpus. |
-| TF-IDF | Word unigrams/bigrams + character n-grams | Core retrieval method. |
-| Sentiment analysis | Logistic Regression with word/char TF-IDF | Additional feature. Labels are derived from star ratings (1–2 negative, 3 neutral, 4–5 positive), so they are weak/proxy labels. |
-| Evaluation | Stratified hold-out split, accuracy, precision, recall, F1, confusion matrix | Run from Feedback & Learning. Small dataset means results may vary by split. |
-| LDA | Topic modelling tab | Exploratory review themes. |
-| Word2Vec | Train-on-click demo | Exploratory embeddings; small corpus. |
-| Markov NLG | Corpus-based demo | Demonstration only; never used as factual answer generation. |
+## Live NLP pipeline
 
-## Important methodological limitations
+- **Preprocessing and Rojak normalisation:** text cleaning, curated typo correction, approved vocabulary mappings and word/character features.
+- **Aspect classification:** word- and character-level TF-IDF with Logistic Regression. The hybrid decision path uses confidence-aware rule/entity fallbacks.
+- **Named Entity Recognition:** spaCy multilingual NER with an EntityRuler augmentation for domain entities (PRODUCT, COLOUR, SIZE, MATERIAL and PLATFORM). The statistical model must be trained locally with `python3 train_ner.py`; otherwise only the EntityRuler fallback is active.
+- **Knowledge-based retrieval:** word and character TF-IDF vectors with cosine similarity rank the review corpus. Original review text and ratings are retained as evidence.
+- **Human-in-the-loop learning:** pending feedback is not used for training. Only admin-approved aspect annotations and vocabulary mappings are incorporated.
+- **Response generation:** controlled response templates summarise retrieved evidence. This is not an LLM and does not generate verified store-policy facts.
+- **Speech-to-text:** Hugging Face Transformers loads `mesolitica/malaysian-whisper-base`; PyAV decodes browser-recorded audio and resamples it to 16 kHz mono before transcription.
+- **Supplementary review analysis:** sentiment is evaluated against star-rating-derived proxy labels; LDA topics are exploratory and require human interpretation. These are dashboard analyses, not the core answering model.
 
-- The dataset is a single product-collection review corpus, not a complete e-commerce FAQ database.
-- The app cannot verify specifications, stock, prices, return policy, refunds or order tracking. It should not invent these answers.
-- The English summary in this prototype is an evidence-grounded template based on retrieved review themes, not a large language model. Original reviews are shown so users can inspect the source.
-- Sentiment labels are inferred from star ratings and may disagree with the actual sentiment expressed in a review.
-- The correction form stores user feedback locally. A future version should add a controlled correction-review and retraining workflow, keeping a fixed untouched test set to prevent leakage.
-- POS, Lesk WSD, LDA, Word2Vec and Markov are supporting syllabus demonstrations, not all part of the live answering path.
+## Evaluation
 
-## Files
-
-- `app.py` — Streamlit interface and navigation
-- `nlp_engine.py` — preprocessing, retrieval, sentiment evaluation, LDA, WSD and Word2Vec demonstrations
-- `data/dataset.csv` — place the original dataset here
-- `corrections.csv` — created locally when users submit feedback (gitignored)
-
-## Testing suggestions
-
-Test questions such as:
-- `Kain dia panas tak?`
-- `Is the fabric comfortable for kids?`
-- `Saiz dia accurate ke?`
-- `Any complaints about jahitan?`
-- `Warna sama macam gambar tak?`
-- `Delivery cepat tak?`
-
-Also test out-of-scope questions such as `Can I get a refund?` or `Where is my parcel?`. The assistant should return insufficient evidence rather than inventing seller policies or order information.
-
-
-## Rojak learning-loop upgrade (working branch)
-
-The HTML storefront is the interactive demo for the human-in-the-loop workflow:
+Run the automated tests:
 
 ```bash
-python web_app.py
+python3 -m pytest -q
 ```
 
-Open `http://127.0.0.1:8765` for the shop and `http://127.0.0.1:8765/admin` for the local learning dashboard.
-
-### What is implemented
-
-- **Rojak normalization:** a transparent vocabulary table maps approved informal words and phrases to aspect concepts. The normalizer preserves negation words such as `tak` and `not`.
-- **Supervised aspect classification:** word- and character-level TF-IDF features feed a Logistic Regression classifier for fit, fabric, quality, colour and delivery. Low-confidence predictions use spaCy entity types (SIZE, MATERIAL, COLOUR) and transparent lexical rules as fallbacks.
-- **Human approval:** chat corrections enter a SQLite queue as pending. Only an explicit admin approval can add a corrected aspect example or vocabulary mapping.
-- **Retrieval integration:** incoming questions and the review index use the same approved vocabulary normalization. After an approval, the word and character TF-IDF matrices are rebuilt from the original review corpus. The original review text remains the evidence shown to users.
-- **Learning dashboard:** pending / approved / rejected counts, vocabulary size, training-example count and classifier evaluation history.
-- **Sentiment analysis:** review ratings are converted to proxy labels (1–2 negative, 3 neutral, 4–5 positive). A word + character TF-IDF Logistic Regression model is evaluated on a held-out split; the dashboard shows the rating distribution and classification metrics. Overall-sentiment questions can be answered from the dataset-wide rating distribution.
-- **LDA topic modelling:** Latent Dirichlet Allocation discovers recurring word co-occurrence patterns in the review corpus. The dashboard displays topic keywords, the number of assigned reviews and sample excerpts. Topics require human interpretation and are not verified product categories.
-- **Speech input:** the browser records audio with MediaRecorder and sends it to a local Mesolitica Malaysian Whisper model via Hugging Face Transformers; language is detected automatically, so users do not select BM/English/Rojak. Users can review/edit the transcript before sending. First transcription downloads the selected Whisper model; default is `small` on CPU with INT8. Set `WHISPER_MODEL_SIZE=tiny` for a faster, less accurate option.
-
-### Important data and evaluation safeguards
-
-- A correction is not a review and is never added to the customer-review evidence corpus.
-- Approval of a correction is a human annotation for the aspect classifier; an optional vocabulary phrase is a separate explicit mapping.
-- The classifier starts with a small hand-written seed set. The dashboard compares a seed-only baseline with a model trained on approved corrections using the same separately labelled test set (`data/aspect_test_set.csv`). Test examples are never used for training. This small manually authored set is not representative of all Malaysian Rojak; expand and independently review it before making broad performance claims.
-- The learning database is `data/learning.db` and is local to the machine running the Python server. This workflow is intended for a local classroom demonstration; the admin endpoint has no authentication and should not be exposed publicly as-is.
-- The HTML storefront's products and orders are simulated demo records. The review dataset does not establish those catalogue facts. Reviews are not tagged to the three individual storefront products, so review insights apply to the available collection rather than a verified individual style. The assistant must not present a simulated return policy as verified seller policy.
-- The Streamlit app remains available as the original syllabus/demo interface; the new SQLite approval workflow is currently connected to the HTML/Python server.
-
-**Preliminary language scan of the current 450-review CSV:** the lexical-marker heuristic labels 265 reviews (58.9%) as mixed/Rojak, 181 (40.2%) as Bahasa Melayu, 4 (0.9%) as English and 0 as uncertain. These are heuristic estimates, not manually verified labels; audit a random sample before presenting them as definitive language proportions.
-
-### Current learning-loop NLP upgrades
-
-- **spaCy NER:** the live chat extracts PRODUCT, COLOUR, SIZE, MATERIAL and PLATFORM entities. A trainable spaCy multilingual (`xx`) NER pipeline is augmented with an EntityRuler for known product-domain vocabulary. The starter corpus is in `ner_training_data.py`; it has separate train, development and held-out test examples. Train it with `python train_ner.py`. The trained model is saved locally to `models/rojak_ner` and is not committed to Git. Until training is run, the EntityRuler fallback remains active.
-- **Entity-aware handling:** extracted SIZE, MATERIAL and COLOUR spans can enrich retrieval and help infer an aspect only when the primary Logistic Regression classifier is uncertain. NER does not invent product availability or product-specific review facts.
-- **Language profile:** the admin dashboard reports English, Bahasa Melayu, mixed/Rojak and uncertain review counts using an explicit lexical-marker heuristic. It is an estimate, not gold-standard language annotation; manually audit a random sample before reporting it as a definitive dataset label.
-- **Spelling robustness:** approved vocabulary normalisation now covers both `size` and `saiz`, plus `jahitan` / `stitching` / `sewing`. A conservative domain typo corrector handles curated variants and only applies fuzzy matching against known vocabulary; unrelated words are left unchanged.
-
-Install the complete dependency set and train the spaCy NER model:
+Train and evaluate the statistical NER model:
 
 ```bash
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-python train_ner.py
-python web_app.py
+python3 train_ner.py
 ```
 
-**Whisper note:** this project uses Hugging Face `transformers` to load `mesolitica/malaysian-whisper-base`; it does not use the separate `openai-whisper` or `faster-whisper` packages. The first transcription downloads the model from Hugging Face, so an internet connection is needed.
+The admin dashboard compares rule-based, supervised and hybrid aspect classification on the fixed `data/aspect_test_set.csv` and evaluates retrieval against `data/retrieval_test_set.csv`. These are starter evaluation sets and must be expanded and independently checked with unseen classmate examples before reporting general performance.
 
-**NER evaluation caution:** the starter NER corpus is deliberately small and manually authored for the assignment demonstration. Report the held-out precision, recall and F1 printed by the training script, and expand the annotations with independently labelled examples before claiming robust generalisation to Malaysian Rojak.
+For STT, prepare manually corrected reference transcripts for the same recordings and report Word Error Rate (WER), transcription latency and performance across English, BM and code-switched speech. Do not claim that the model understands all Rojak varieties without this testing.
 
-### Suggested evaluation before submission
+## Dataset scope and limitations
 
-1. Review and expand `data/aspect_test_set.csv` with independently labelled English, BM, mixed-language, spelling-variant and negation examples.
-2. Keep the test set frozen and outside training. Record the seed-only baseline and the model after approved corrections using accuracy, macro precision/recall/F1 and confusion matrix.
-3. Collect classmate corrections, approve only valid annotations, then rerun the exact same test set.
-4. For retrieval, manually mark relevant source reviews for each query and report Precision@5, Recall@5 and MRR. Do not use classifier accuracy as a substitute for retrieval quality.
-5. For voice, test the same recordings in BM and English, manually transcribe references, and compare Word Error Rate (WER), latency and user preference across supported browsers.
-6. Report actual sample sizes and scores from your test runs. Do not invent improvement if the metrics do not improve.
+- `data/dataset.csv` contains 450 customer reviews from the Pheiying Malaysian Rojak review dataset. The review corpus represents a W Baju Melayu collection.
+- The storefront product cards and sample orders are simulated. The review dataset is not tagged to those individual storefront items, so review evidence must not be presented as verified product-specific facts.
+- The review corpus is not a complete FAQ or seller-policy database. The chatbot cannot verify stock, exact product specifications, refunds, return windows or real-time order status beyond the local simulated order records.
+- The language profile is a lexical-marker estimate, not gold-standard language identification.
+- The NER training corpus and aspect test set are small starter datasets. Report their sample sizes and measured metrics; do not present them as representative of all Malaysian Rojak.
+- Rating-derived sentiment is a proxy label and may not match the sentiment expressed in the review text.
+- The local admin workflow is intended for classroom demonstration. Do not expose the unauthenticated local admin endpoint publicly.
 
+## Repository structure
 
-
-### Multilingual speech-to-text setup
-
-Install the updated dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-The HTML chat uses `mesolitica/malaysian-whisper-base` through Hugging Face Transformers (`AutoProcessor`, `AutoModelForSpeechSeq2Seq` and the automatic-speech-recognition pipeline). It was fine-tuned for Malaysian Malay (including local Malay) and English (including Manglish). The first voice transcription downloads the model; later recordings reuse it while the Python server remains running. Audio is resampled to 16 kHz and chunked for recordings longer than 30 seconds. Language is not forced, so Whisper attempts automatic detection. No browser language selector or Whisper API key is required. Mixed BM-English code-switching still needs validation with real recordings.
-
-
-## spaCy NER training and validation
-
-The live query pipeline calls `rojak_ner.extract_entities()` and passes the extracted entities into aspect selection and query enrichment. The runtime combines:
-
-- a **statistical spaCy NER model** trained from the project annotation corpus; and
-- a **spaCy EntityRuler** containing high-precision known product, colour, size, material and marketplace terms.
-
-The EntityRuler is a transparent rule-based augmentation. It is not counted as statistical-model performance.
-
-Train the statistical model locally:
-
-```bash
-python train_ner.py
-```
-
-The script reports overall precision, recall and F1 plus per-entity-type metrics on the held-out starter test split. It saves the model to `models/rojak_ner` (the trained binary model is local and should not be committed). Restart `web_app.py` after training so the running process loads the new model.
-
-**NER data limitation:** `ner_training_data.py` is a small manually annotated starter corpus, not a representative benchmark. The test split is intentionally separate from training, but is still too small for broad generalisation claims. Add new English, Bahasa Melayu and Rojak examples from classmates; manually verify entity boundaries and labels; keep the test examples untouched when tuning.
-
-## Regression tests
-
-Run:
-
-```bash
-python -m pytest -q
-```
-
-The tests cover shared `size` / `saiz` normalisation, bilingual stitching terms, known typo handling, preservation of unknown slang, language-mode heuristics and domain entity extraction.
-
-The language dashboard uses an interpretable lexical-marker heuristic. Its proportions are estimates, not gold-standard language identification. For assignment reporting, manually label a random sample of reviews and compare the heuristic against those labels before claiming a definitive English/BM/Rojak distribution.
+- `web_app.py` — local HTTP server, chat API and Whisper endpoint
+- `learning.py` — Rojak vocabulary, typo handling, aspect classifier, feedback approval and evaluation
+- `nlp_engine.py` — review preprocessing, TF-IDF retrieval, sentiment and LDA
+- `rojak_ner.py` / `ner_training_data.py` / `train_ner.py` — domain NER and training
+- `web/` — storefront and admin UI
+- `data/dataset.csv` — customer-review knowledge base
+- `data/aspect_test_set.csv` — starter aspect-classification test set
+- `data/retrieval_test_set.csv` — query-to-review relevance judgements
