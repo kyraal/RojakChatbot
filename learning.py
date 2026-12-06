@@ -362,11 +362,11 @@ def _rule_based_aspect(question):
     """Transparent keyword baseline for the three-way model comparison."""
     text = normalize_rojak(question)
     rules = {
-        "fit": ["fit", "size", "sizing", "saiz", "ukuran", "muat", "ngam", "ketat", "longgar", "besar", "kecil"],
-        "fabric": ["fabric", "material", "kain", "panas", "bahang", "rimas", "lembut", "breathable", "selesa", "comfy"],
-        "quality": ["quality", "kualiti", "jahitan", "stitch", "sewing", "sloppy", "kemas", "koyak", "rosak", "benang"],
+        "fit": ["fit", "size", "sizing", "saiz", "ukuran", "muat", "ngam", "tight", "loose", "besar", "kecil"],
+        "fabric": ["fabric", "material", "kain", "hot", "uncomfortable", "soft", "breathable", "comfortable", "itchy"],
+        "quality": ["quality", "kualiti", "jahitan", "stitch", "sewing", "sloppy", "neat", "torn", "damaged", "thread"],
         "colour": ["colour", "color", "warna", "cantik", "lawa", "cun", "pudar", "luntur", "design"],
-        "delivery": ["delivery", "shipping", "penghantaran", "pos", "courier", "lambat", "sampai", "parcel"]
+        "delivery": ["delivery", "shipping", "penghantaran", "ship", "courier", "slow", "arrive", "parcel", "fast"]
     }
     scores = {aspect: sum(1 for term in terms if term in text) for aspect, terms in rules.items()}
     best = max(scores, key=scores.get)
