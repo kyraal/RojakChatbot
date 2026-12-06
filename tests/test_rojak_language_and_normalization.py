@@ -32,9 +32,9 @@ def test_normalizer_handles_size_jahitan_and_common_typos():
         "Is the szie chart accurate? Jahitn kemas ke? Is this matarial breathable?",
         learning.DEFAULT_VOCAB
     )
-    assert "fit" in normalized
-    assert "quality" in normalized
-    assert "fabric" in normalized
+    assert "aspect_fit" in normalized
+    assert "aspect_quality" in normalized
+    assert "aspect_fabric" in normalized
 
 
 def test_common_typos_are_corrected_conservatively():
