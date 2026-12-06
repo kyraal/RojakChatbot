@@ -11,18 +11,18 @@ def test_size_and_saiz_share_fit_normalisation():
 
 
 def test_jahitan_and_typo_variants_map_to_quality():
-    assert learning.normalize_rojak("jahitan kemas") == "quality"
-    assert learning.normalize_rojak("jahitn") == "quality"
+    assert learning.normalize_rojak("jahitan kemas") == "stitching neat"
+    assert learning.normalize_rojak("jahitn") == "stitching"
     assert learning.normalize_rojak("loose stitching") == "quality"
 
 
 def test_known_material_typos_map_to_fabric():
     assert learning.normalize_rojak("matarial") == "fabric"
-    assert learning.normalize_rojak("comftable") == "fabric"
+    assert learning.normalize_rojak("comftable") == "comfortable"
 
 
 def test_repeated_letter_typo_is_corrected_conservatively():
-    assert learning.normalize_rojak("ketattt") == "fit"
+    assert learning.normalize_rojak("ketattt") == "tight"
 
 
 def test_unknown_rojak_word_is_preserved():
@@ -42,3 +42,21 @@ def test_entity_ruler_extracts_size_colour_material_and_platform():
     )
     labels = {item["label"] for item in entities}
     assert {"SIZE", "PRODUCT", "COLOUR", "MATERIAL", "PLATFORM"} <= labels
+
+
+
+def test_rojak_normalization_preserves_negation_and_context_words():
+    value = learning.normalize_rojak("Kain ni tak panas, jahitan tak kemas.")
+    assert "fabric" in value
+    assert "not" not in value
+    assert "tak" in value
+    assert "hot" in value
+    assert "stitching" in value
+    assert "neat" in value
+
+
+def test_classifier_adds_aspect_features_without_erasing_question():
+    value = learning._normalize_with_vocab("Saiz M ngam tak?", learning.DEFAULT_VOCAB)
+    assert "size" in value
+    assert "fit" in value
+    assert "aspect_fit" in value
