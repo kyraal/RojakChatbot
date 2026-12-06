@@ -25,6 +25,7 @@ DB_PATH = ROOT / "data" / "learning.db"
 ASPECTS = ("fit", "fabric", "quality", "colour", "delivery")
 MIN_CONFIDENCE = 0.38
 _ASPECT_MODEL_CACHE = {"signature": None, "model": None}
+_VOCAB_CACHE = {"path": None, "value": None}
 
 # Small, transparent seed set. It is a starting point, not a substitute for
 # collecting and manually annotating a larger representative Rojak dataset.
@@ -182,10 +183,15 @@ def init_db():
                        (term, aspect, "seed"))
 
 def vocabulary():
+    cache_key = str(DB_PATH)
+    if _VOCAB_CACHE["path"] == cache_key and _VOCAB_CACHE["value"] is not None:
+        return dict(_VOCAB_CACHE["value"])
     init_db()
     with connect() as db:
         rows = db.execute("SELECT term,canonical_aspect FROM vocabulary ORDER BY length(term) DESC").fetchall()
-    return {r["term"]: r["canonical_aspect"] for r in rows}
+    result = {r["term"]: r["canonical_aspect"] for r in rows}
+    _VOCAB_CACHE.update({"path": cache_key, "value": result})
+    return dict(result)
 
 # Cross-lingual lexical anchors preserve meaning and negation for retrieval.
 # Aspect labels are added separately as classifier features; they do not replace
@@ -206,14 +212,35 @@ LEXICAL_NORMALIZATION = {
     "barang": "item", "pesanan": "order", "bila": "when", "berapa": "how_many",
 }
 
+ASPECT_RETRIEVAL_ANCHORS = {
+    "fit": "size fit measurement",
+    "fabric": "fabric material comfort",
+    "quality": "stitching quality workmanship",
+    "colour": "colour appearance shade",
+    "delivery": "delivery shipping parcel",
+}
+
 def normalize_rojak(text):
-    """Normalize spelling and common BM/English variants without deleting meaning."""
-    value = _correct_known_typos(text)
+    """Normalize spelling and BM/English variants while retaining query meaning.
+
+    Approved vocabulary contributes retrieval anchors, but the original
+    normalized words and negation are kept instead of being replaced by an
+    aspect label.
+    """
+    vocab = vocabulary()
+    corrected = _correct_known_typos(text, vocab)
+    value = corrected
     for source, target in sorted(LEXICAL_NORMALIZATION.items(),
                                  key=lambda item: len(item[0]), reverse=True):
         value = re.sub(r"(?<!\w)" + re.escape(source) + r"(?!\w)",
                        target, value, flags=re.IGNORECASE)
-    return re.sub(r"\s+", " ", value).strip()
+    matched_aspects = []
+    for term, aspect in vocab.items():
+        if re.search(r"(?<!\w)" + re.escape(term.lower()) + r"(?!\w)",
+                     corrected.lower(), flags=re.IGNORECASE) and aspect not in matched_aspects:
+            matched_aspects.append(aspect)
+    anchors = [ASPECT_RETRIEVAL_ANCHORS[a] for a in matched_aspects if a in ASPECT_RETRIEVAL_ANCHORS]
+    return re.sub(r"\s+", " ", " ".join([value, *anchors])).strip()
 
 
 def _normalize_with_vocab(text, vocab):
@@ -264,6 +291,7 @@ def review_feedback(feedback_id, decision, corrected_aspect=None, vocab_term=Non
                           source_feedback_id=excluded.source_feedback_id,
                           approved_at=excluded.approved_at""",
                        (vocab_term.strip().lower(), vocab_aspect, int(feedback_id), now))
+    _VOCAB_CACHE.update({"path": None, "value": None})
     return True
 
 def feedback_rows(status=None):
