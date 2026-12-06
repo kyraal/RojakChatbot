@@ -59,3 +59,19 @@ def test_evaluation_compares_baseline_and_learned_model(tmp_path, monkeypatch):
 def test_classifier_character_features_tolerate_a_small_typo():
     # Character n-gram TF-IDF should still recognise the surrounding fabric context.
     assert learning.predict_aspect("kaim ni panas tak")["aspect"] == "fabric"
+
+
+
+def test_approved_rojak_vocabulary_adds_retrieval_anchor(tmp_path, monkeypatch):
+    monkeypatch.setattr(learning, "DB_PATH", tmp_path / "learning.db")
+    before = learning.normalize_rojak("syok gila")
+    assert "stitching" not in before
+    feedback_id = learning.submit_feedback(
+        "syok gila jahitan", "The stitching is neat", "quality"
+    )
+    learning.review_feedback(
+        feedback_id, "approved", "quality", "syok", "quality"
+    )
+    after = learning.normalize_rojak("syok gila")
+    assert "stitching" in after
+    assert "quality" in after
