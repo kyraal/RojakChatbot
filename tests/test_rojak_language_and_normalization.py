@@ -41,3 +41,9 @@ def test_common_typos_are_corrected_conservatively():
     assert learning._correct_known_typos("matarial jahitn delivry") == "material jahitan delivery"
     # Unrelated terms are not force-corrected to a domain word.
     assert learning._correct_known_typos("xylophone") == "xylophone"
+
+
+
+def test_language_classifier_recognises_common_rojak_adjectives():
+    assert classify_language("Kain ni comfy and soft") == "rojak"
+    assert classify_language("Jahitan neat tak?") == "rojak"
