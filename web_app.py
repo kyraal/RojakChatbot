@@ -128,9 +128,12 @@ def transcribe_with_whisper(audio_b64):
         # Remove DC offset and normalize quiet recordings to a stable peak.
         waveform = waveform - float(np.mean(waveform))
         peak = float(np.max(np.abs(waveform)))
-        if peak < 0.001:
+        rms_level = float(np.sqrt(np.mean(np.square(waveform))))
+        if peak < 0.001 or rms_level < 0.0005:
             raise ValueError("The recording is almost silent. Move closer to the microphone and try again.")
-        waveform = (waveform / peak * 0.95).astype(np.float32)
+        # Cap gain so a nearly silent/noisy recording is not amplified without limit.
+        gain = min(8.0, 0.95 / peak)
+        waveform = np.clip(waveform * gain, -1.0, 1.0).astype(np.float32)
 
         # Trim only long leading/trailing silence, keeping 250 ms of context so
         # initial/final consonants are not cut off. This is a lightweight
