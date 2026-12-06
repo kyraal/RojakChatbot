@@ -63,8 +63,14 @@ def get_nlp():
             return _NLP
         try:
             import spacy
-        except ImportError as exc:
-            raise RuntimeError("spaCy is not installed. Run: pip install -r requirements.txt") from exc
+        except Exception as exc:
+            # Preserve the underlying import failure (e.g. NumPy/binary mismatch)
+            # instead of misreporting every spaCy startup error as "not installed".
+            raise RuntimeError(
+                f"spaCy could not be imported ({type(exc).__name__}: {exc}). "
+                "Activate the project virtual environment, then run: "
+                "python -m pip install --upgrade -r requirements.txt"
+            ) from exc
         if MODEL_PATH.exists():
             nlp = spacy.load(MODEL_PATH)
             _MODE = "trained_spacy_ner_plus_entity_ruler"
