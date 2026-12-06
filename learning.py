@@ -211,9 +211,9 @@ def normalize_rojak(text):
     value = _correct_known_typos(text)
     for source, target in sorted(LEXICAL_NORMALIZATION.items(),
                                  key=lambda item: len(item[0]), reverse=True):
-        value = re.sub(r"(?<!\\w)" + re.escape(source) + r"(?!\\w)",
+        value = re.sub(r"(?<!\w)" + re.escape(source) + r"(?!\w)",
                        target, value, flags=re.IGNORECASE)
-    return re.sub(r"\\s+", " ", value).strip()
+    return re.sub(r"\s+", " ", value).strip()
 
 
 def _normalize_with_vocab(text, vocab):
@@ -222,7 +222,7 @@ def _normalize_with_vocab(text, vocab):
     value = normalize_rojak(corrected)
     aspect_features = []
     for term, aspect in sorted(vocab.items(), key=lambda item: len(item[0]), reverse=True):
-        if re.search(r"(?<!\\w)" + re.escape(term.lower()) + r"(?!\\w)",
+        if re.search(r"(?<!\w)" + re.escape(term.lower()) + r"(?!\w)",
                      corrected.lower(), flags=re.IGNORECASE):
             feature = "aspect_" + aspect
             if feature not in aspect_features:
