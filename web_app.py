@@ -160,7 +160,7 @@ def detects_aspect(question, entities=None):
             return key
     return None
 
-def product_answer(question, product_context=False, entities=None):
+def _product_answer_single(question, product_context=False, entities=None):
     if entities is None:
         try:
             entities = rojak_ner.extract_entities(question)
@@ -216,6 +216,52 @@ def product_answer(question, product_context=False, entities=None):
     quote = " ".join(relevant[0]["review"].split())[:170]
     reply = f"{fit_caveat}About {aspect['label']}: {detail} {overview} For example, one customer wrote: “{quote}”. You can open the original reviews below."
     return {"reply": reply, "evidence": [{"review": h["review"], "rating": h["rating"]} for h in relevant[:3]], "type": "reviews"}
+
+
+
+def product_answer(question, product_context=False, entities=None):
+    """Answer separate aspects when a user asks a compound Rojak question."""
+    clauses = [
+        part.strip(" ,.!?;")
+        for part in re.split(r"\\b(?:and|dan|also|plus)\\b|[;&]", str(question), flags=re.IGNORECASE)
+        if part.strip(" ,.!?;")
+    ]
+    if len(clauses) < 2:
+        return _product_answer_single(question, product_context, entities)
+
+    detected = []
+    seen_aspects = set()
+    for clause in clauses:
+        aspect = detects_aspect(clause)
+        if aspect and aspect not in seen_aspects:
+            seen_aspects.add(aspect)
+            detected.append((aspect, clause))
+
+    if len(detected) < 2:
+        return _product_answer_single(question, product_context, entities)
+
+    parts = []
+    evidence = []
+    seen_reviews = set()
+    for aspect, clause in detected[:3]:
+        result = _product_answer_single(clause, product_context)
+        if result.get("type") == "reviews":
+            parts.append(result["reply"])
+            for item in result.get("evidence", []):
+                key = " ".join(item.get("review", "").lower().split())
+                if key and key not in seen_reviews:
+                    seen_reviews.add(key)
+                    evidence.append(item)
+        elif result.get("type") == "insufficient":
+            parts.append(result["reply"])
+
+    if not evidence:
+        return _product_answer_single(question, product_context, entities)
+    return {
+        "reply": "I’ll answer each part separately based on the available reviews. " + " ".join(parts),
+        "evidence": evidence[:6],
+        "type": "reviews"
+    }
 
 
 def _respond_base(text, context=None):
