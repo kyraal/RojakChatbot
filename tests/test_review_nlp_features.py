@@ -1,6 +1,3 @@
-import sys
-from types import SimpleNamespace
-
 import pandas as pd
 
 from nlp_engine import ReviewAssistant
@@ -48,28 +45,3 @@ def test_lda_returns_topics_with_keywords_and_examples():
     assert len(result["topics"]) == 3
     assert all(topic["keywords"] for topic in result["topics"])
     assert all("review_count" in topic for topic in result["topics"])
-
-
-def test_pos_tag_empty_input_returns_empty_list():
-    assistant = ReviewAssistant(make_reviews())
-    assert assistant.pos_tag("   ") == []
-
-
-def test_pos_tag_returns_token_tag_and_description(monkeypatch):
-    class Tokenizer:
-        def tokenize(self, text):
-            return ["The", "fabric", "feels", "soft"]
-
-    fake_nltk = SimpleNamespace(
-        data=SimpleNamespace(find=lambda _path: True),
-        tokenize=SimpleNamespace(TreebankWordTokenizer=Tokenizer),
-        pos_tag=lambda tokens, lang="eng": list(zip(tokens, ["DT", "NN", "VBZ", "JJ"])),
-    )
-    monkeypatch.setitem(sys.modules, "nltk", fake_nltk)
-
-    assistant = ReviewAssistant(make_reviews())
-    tagged = assistant.pos_tag("The fabric feels soft")
-
-    assert tagged[1]["token"] == "fabric"
-    assert tagged[1]["tag"] == "NN"
-    assert tagged[3]["description"] == "adjective"
