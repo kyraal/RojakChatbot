@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parent
 DB_PATH = ROOT / "data" / "learning.db"
 ASPECTS = ("fit", "fabric", "quality", "colour", "delivery")
 MIN_CONFIDENCE = 0.38
+_ASPECT_MODEL_CACHE = {"signature": None, "model": None}
 
 # Small, transparent seed set. It is a starting point, not a substitute for
 # collecting and manually annotating a larger representative Rojak dataset.
@@ -88,18 +89,19 @@ DEFAULT_VOCAB = {
 # Conservative, domain-specific spelling correction. Fuzzy matching is only
 # attempted against known domain vocabulary; arbitrary words are not rewritten.
 TYPO_CORRECTIONS = {
-    "matarial": "material", "materail": "material", "matrial": "material", "materiall": "material",
-    "jahitn": "jahitan", "jahiitan": "jahitan", "jahittan": "jahitan", "jahitann": "jahitan",
-    "stiching": "stitching", "stitchng": "stitching",
-    "comftable": "comfortable", "comfortble": "comfortable", "comfortablee": "comfortable",
-    "delivry": "delivery", "deliveri": "delivery",
+    "matarial": "material", "materail": "material", "matrial": "material", "materiall": "material", "materal": "material", "matariel": "material", "cotten": "cotton",
+    "jahitn": "jahitan", "jahiitan": "jahitan", "jahittan": "jahitan", "jahitann": "jahitan", "jaitan": "jahitan", "jahitann": "jahitan",
+    "stiching": "stitching", "stitchng": "stitching", "stich": "stitch", "stichingg": "stitching",
+    "comftable": "comfortable", "comfortble": "comfortable", "comfortablee": "comfortable", "comfyable": "comfortable", "breathble": "breathable",
+    "delivry": "delivery", "deliveri": "delivery", "deliveryy": "delivery", "lambatt": "lambat",
     "penghantarn": "penghantaran", "pengantaran": "penghantaran",
-    "colur": "colour", "clour": "colour", "warnaa": "warna",
+    "colur": "colour", "clour": "colour", "warnaa": "warna", "cantikk": "cantik", "selesaa": "selesa", "ngamm": "ngam", "longarr": "longgar",
     "szie": "size", "siize": "size", "saizz": "saiz", "ketattt": "ketat",
 }
 
 def _correct_known_typos(text, known_terms=None):
     value = str(text or "").lower()
+    value = re.sub(r"(.)\\1{2,}", r"\\1\\1", value)
     candidates = set()
     for term in (known_terms or DEFAULT_VOCAB):
         candidates.update(re.findall(r"[a-z0-9]+", term.lower()))
@@ -185,18 +187,48 @@ def vocabulary():
         rows = db.execute("SELECT term,canonical_aspect FROM vocabulary ORDER BY length(term) DESC").fetchall()
     return {r["term"]: r["canonical_aspect"] for r in rows}
 
-def _normalize_with_vocab(text, vocab):
-    """Correct known domain typos, then canonicalize approved terms to aspects."""
-    value = _correct_known_typos(text, vocab)
-    for term, aspect in sorted(vocab.items(), key=lambda item: len(item[0]), reverse=True):
-        value = re.sub(r"(?<!\w)" + re.escape(term.lower()) + r"(?!\w)",
-                       " " + aspect + " ", value, flags=re.IGNORECASE)
-    return re.sub(r"\s+", " ", value).strip()
-
+# Cross-lingual lexical anchors preserve meaning and negation for retrieval.
+# Aspect labels are added separately as classifier features; they do not replace
+# the original words used to retrieve customer evidence.
+LEXICAL_NORMALIZATION = {
+    "saiz": "size", "sizes": "size", "sizing": "size", "ukuran": "measurement",
+    "ngam": "fit", "muat": "fit", "ketat": "tight", "longgar": "loose",
+    "kain": "fabric", "material": "fabric", "kapas": "cotton",
+    "panas": "hot", "bahang": "hot", "berbahang": "hot", "rimas": "uncomfortable",
+    "selesa": "comfortable", "comfy": "comfortable", "lembut": "soft",
+    "gatal": "itchy", "sejuk": "cool", "jahitan": "stitching", "jahit": "stitching",
+    "stitch": "stitching", "sewing": "stitching", "kemas": "neat",
+    "benang": "thread", "koyak": "torn", "rabak": "torn", "rosak": "damaged",
+    "kualiti": "quality", "warna": "colour", "color": "colour",
+    "cantik": "attractive", "lawa": "attractive", "cun": "attractive",
+    "pudar": "faded", "luntur": "faded", "penghantaran": "delivery",
+    "pos": "ship", "sampai": "arrive", "lambat": "slow", "cepat": "fast",
+    "barang": "item", "pesanan": "order", "bila": "when", "berapa": "how_many",
+}
 
 def normalize_rojak(text):
-    """Canonicalize approved slang phrases while retaining negation words."""
-    return _normalize_with_vocab(text, vocabulary())
+    """Normalize spelling and common BM/English variants without deleting meaning."""
+    value = _correct_known_typos(text)
+    for source, target in sorted(LEXICAL_NORMALIZATION.items(),
+                                 key=lambda item: len(item[0]), reverse=True):
+        value = re.sub(r"(?<!\\w)" + re.escape(source) + r"(?!\\w)",
+                       target, value, flags=re.IGNORECASE)
+    return re.sub(r"\\s+", " ", value).strip()
+
+
+def _normalize_with_vocab(text, vocab):
+    """Build classifier text from normalized words plus approved aspect features."""
+    corrected = _correct_known_typos(text, vocab)
+    value = normalize_rojak(corrected)
+    aspect_features = []
+    for term, aspect in sorted(vocab.items(), key=lambda item: len(item[0]), reverse=True):
+        if re.search(r"(?<!\\w)" + re.escape(term.lower()) + r"(?!\\w)",
+                     corrected.lower(), flags=re.IGNORECASE):
+            feature = "aspect_" + aspect
+            if feature not in aspect_features:
+                aspect_features.append(feature)
+    return " ".join([value, *aspect_features]).strip()
+
 
 def submit_feedback(question, correction, predicted_aspect=None):
     init_db()
@@ -263,16 +295,23 @@ def _new_model():
 
 def train_aspect_classifier():
     X, y = training_data()
+    signature = (tuple(X), tuple(y))
+    cached = _ASPECT_MODEL_CACHE.get("model")
+    if cached is not None and _ASPECT_MODEL_CACHE.get("signature") == signature:
+        return cached
     model = LogisticRegression(max_iter=1200, class_weight="balanced", random_state=42)
     # Store the fitted feature extractor alongside the classifier for inference.
     features = _new_model()
     matrix = features.fit_transform(X)
     model.fit(matrix, y)
-    return features, model, len(X)
+    fitted = (features, model, len(X))
+    _ASPECT_MODEL_CACHE["signature"] = signature
+    _ASPECT_MODEL_CACHE["model"] = fitted
+    return fitted
 
 def predict_aspect(question):
     features, model, count = train_aspect_classifier()
-    vector = features.transform([normalize_rojak(question)])
+    vector = features.transform([_normalize_with_vocab(question, vocabulary())])
     probabilities = model.predict_proba(vector)[0]
     index = int(np.argmax(probabilities))
     confidence = float(probabilities[index])
