@@ -222,7 +222,7 @@ def _product_answer_single(question, product_context=False, entities=None):
     relevant = []
     seen = set()
     for hit in hits:
-        review_words = set(re.findall(r"\w+", hit["review"].lower()))
+        review_words = set(re.findall(r"\w+", learning.normalize_rojak(hit["review"]).lower()))
         review_key = " ".join(hit["review"].lower().split())
         if review_key not in seen and review_words.intersection(aspect["terms"]) and hit["score"] >= 0.04:
             seen.add(review_key)
@@ -261,7 +261,7 @@ def product_answer(question, product_context=False, entities=None):
     """Answer separate aspects when a user asks a compound Rojak question."""
     clauses = [
         part.strip(" ,.!?;")
-        for part in re.split(r"\b(?:and|dan|also|plus)\b|[;&]", str(question), flags=re.IGNORECASE)
+        for part in re.split(r"\b(?:and|dan|also|plus)\b|[;,;&]", str(question), flags=re.IGNORECASE)
         if part.strip(" ,.!?;")
     ]
     if len(clauses) < 2:
