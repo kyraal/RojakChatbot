@@ -116,17 +116,55 @@ def transcribe_with_whisper(audio_b64):
         if not frames:
             raise ValueError("No speech audio could be decoded. Please record again.")
         waveform = np.concatenate([frame.to_ndarray().reshape(-1) for frame in frames]).astype(np.float32)
-        if waveform.size < 1600:
+        if waveform.size < 16000:
             raise ValueError("The recording is too short. Please speak for at least one second.")
+        if not np.isfinite(waveform).all():
+            raise ValueError("The recording contains invalid audio samples. Please record again.")
 
-        # No language is forced: Whisper performs its own language detection.
-        result = WHISPER_PIPELINE(waveform, generate_kwargs={"task": "transcribe"})
+        audio_duration = waveform.size / 16000
+        if audio_duration > 90:
+            raise ValueError("Please keep voice questions under 90 seconds.")
+
+        # Remove DC offset and normalize quiet recordings to a stable peak.
+        waveform = waveform - float(np.mean(waveform))
+        peak = float(np.max(np.abs(waveform)))
+        if peak < 0.001:
+            raise ValueError("The recording is almost silent. Move closer to the microphone and try again.")
+        waveform = (waveform / peak * 0.95).astype(np.float32)
+
+        # Trim only long leading/trailing silence, keeping 250 ms of context so
+        # initial/final consonants are not cut off. This is a lightweight
+        # energy gate, not a claim of full voice-activity detection.
+        frame_size = 320  # 20 ms at 16 kHz
+        frame_count = waveform.size // frame_size
+        if frame_count:
+            framed = waveform[:frame_count * frame_size].reshape(frame_count, frame_size)
+            rms = np.sqrt(np.mean(np.square(framed), axis=1))
+            active = np.flatnonzero(rms > max(0.002, float(np.max(rms)) * 0.025))
+            if active.size:
+                padding = 4000  # 250 ms
+                start = max(0, int(active[0]) * frame_size - padding)
+                end = min(waveform.size, (int(active[-1]) + 1) * frame_size + padding)
+                waveform = waveform[start:end]
+
+        # No language is forced: this model can transcribe English, BM and
+        # code-switched speech. Deterministic decoding reduces random variation.
+        result = WHISPER_PIPELINE(
+            waveform,
+            generate_kwargs={"task": "transcribe", "temperature": 0.0}
+        )
         transcript = (result.get("text") or "").strip()
+        processed_duration = waveform.size / 16000
 
     if not transcript:
         raise ValueError("Whisper could not detect clear speech. Please try again.")
-    return {"text": transcript, "language": "auto-detected",
-            "model": "mesolitica/malaysian-whisper-base"}
+    return {
+        "text": transcript,
+        "language": "auto-detected",
+        "model": "mesolitica/malaysian-whisper-base",
+        "audio_duration_seconds": round(audio_duration, 2),
+        "processed_duration_seconds": round(processed_duration, 2)
+    }
 
 
 def matching_order(text):
