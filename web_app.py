@@ -480,15 +480,6 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, {"text": sample, "entities": rojak_ner.extract_entities(sample), **rojak_ner.model_status()})
             except Exception as exc:
                 return self._json(503, {"error": str(exc)})
-        if self.path == "/api/admin/pos":
-            sample = str(payload.get("text", "")).strip()[:500]
-            if not sample:
-                return self._json(400, {"error": "Enter a sentence to tag."})
-            tagged = BOT.pos_tag(sample)
-            if isinstance(tagged, dict) and tagged.get("error"):
-                return self._json(503, tagged)
-            return self._json(200, {"text": sample, "tokens": tagged,
-                                    "note": "NLTK's pretrained POS tagger is English-centric; BM/Rojak tags are exploratory, not Malay-specific grammatical analysis."})
         return self._json(404, {"error": "Unknown endpoint"})
 
 
