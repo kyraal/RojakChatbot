@@ -1,5 +1,4 @@
-import re, html, json, random
-from pathlib import Path
+import re, html
 from collections import Counter
 import numpy as np
 import pandas as pd
@@ -175,24 +174,6 @@ class ReviewAssistant:
     def sentiment_distribution(self):
         return self.df.sentiment.value_counts().reindex(['positive','neutral','negative','unknown'],fill_value=0)
 
-    def preprocess_demo(self,text):
-        cleaned=clean_text(text); tokens=re.findall(r"[a-zA-Z]+|[0-9]+",cleaned)
-        try:
-            from Sastrawi.Stemmer.StemmerFactory import StemmerFactory
-            stemmer=StemmerFactory().create_stemmer(); stems=[stemmer.stem(t) for t in tokens]
-        except Exception: stems=tokens
-        return {'cleaned':cleaned,'tokens':tokens,'stems':stems}
-
-    def wsd(self,word,context):
-        try:
-            import nltk
-            try: nltk.data.find('corpora/wordnet')
-            except LookupError: nltk.download('wordnet',quiet=True)
-            from nltk.wsd import lesk
-            syn=lesk(context.split(),word)
-            return {'synset':str(syn),'definition':syn.definition() if syn else 'No sense found'}
-        except Exception as e: return f"WSD unavailable: {e}"
-
     def lda_topics(self, n_topics=4):
         """Discover recurring review themes with LDA; topics are exploratory, not labels."""
         from sklearn.decomposition import LatentDirichletAllocation
@@ -222,29 +203,6 @@ class ReviewAssistant:
                             "review_count": int(len(indices)), "examples": examples})
         return {"topics": results, "document_count": int(X.shape[0]),
                 "note": "LDA discovers word co-occurrence patterns. Topic keywords need human interpretation; they are not verified product categories."}
-
-    def train_word2vec(self):
-        try:
-            from gensim.models import Word2Vec
-            sentences=[re.findall(r'\w+',t.lower()) for t in self.df.clean if t.strip()]
-            model=Word2Vec(sentences,vector_size=50,window=4,min_count=2,workers=1,epochs=30)
-            words=list(model.wv.index_to_key[:20])
-            return {'vocabulary_size':len(model.wv),'sample_words':words,'note':'Exploratory embeddings trained on this small review corpus; not used for live retrieval.'}
-        except Exception as e: return f"Word2Vec unavailable: {e}"
-
-    def markov_demo(self):
-        words=' '.join(self.df.review.astype(str)).split()
-        if len(words)<3: return 'Not enough text.'
-        chain={}
-        for a,b,c in zip(words,words[1:],words[2:]): chain.setdefault((a.lower(),b.lower()),[]).append(c)
-        starts=list(chain)
-        if not starts:return 'Not enough text.'
-        pair=random.choice(starts); out=[pair[0],pair[1]]
-        for _ in range(18):
-            nxt=chain.get((out[-2].lower(),out[-1].lower()))
-            if not nxt:break
-            out.append(random.choice(nxt))
-        return ' '.join(out)+"\n\n(Experimental Markov output; not a factual chatbot answer.)"
 
     def evaluate_sentiment(self):
         """Evaluate text-based sentiment classification against rating-derived proxy labels.
@@ -306,7 +264,3 @@ class ReviewAssistant:
             "caveat": "Star ratings are used as proxy sentiment labels. A rating may not perfectly match the wording of its review."
         }
 
-
-def save_correction(question,response,label):
-    path=Path('corrections.csv'); row=pd.DataFrame([{'question':question,'correction':response,'sentiment_label':label or ''}])
-    row.to_csv(path,mode='a',header=not path.exists(),index=False,encoding='utf-8-sig')
