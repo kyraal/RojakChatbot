@@ -183,41 +183,6 @@ class ReviewAssistant:
         except Exception: stems=tokens
         return {'cleaned':cleaned,'tokens':tokens,'stems':stems}
 
-    def pos_tag(self, text):
-        """Tag English and mixed-language tokens with NLTK's English Penn tagger.
-
-        This is an exploratory POS view: the pretrained tagger is English-centric
-        and is not a Malay-specific grammatical model.
-        """
-        text = str(text or "").strip()
-        if not text:
-            return []
-        try:
-            import nltk
-            try:
-                nltk.data.find("taggers/averaged_perceptron_tagger_eng")
-            except LookupError:
-                if not nltk.download("averaged_perceptron_tagger_eng", quiet=True):
-                    raise RuntimeError("NLTK English POS model could not be downloaded")
-            tokens = nltk.tokenize.TreebankWordTokenizer().tokenize(text)
-            tagged = nltk.pos_tag(tokens, lang="eng")
-            descriptions = {
-                "NN": "singular noun", "NNS": "plural noun", "NNP": "proper noun",
-                "NNPS": "plural proper noun", "VB": "base verb", "VBD": "past-tense verb",
-                "VBG": "gerund / present participle", "VBN": "past participle",
-                "VBP": "present-tense verb", "VBZ": "third-person verb",
-                "JJ": "adjective", "JJR": "comparative adjective", "JJS": "superlative adjective",
-                "RB": "adverb", "RBR": "comparative adverb", "RBS": "superlative adverb",
-                "PRP": "personal pronoun", "DT": "determiner", "IN": "preposition / conjunction",
-                "CC": "coordinating conjunction", "MD": "modal", "CD": "number",
-                "RP": "particle", "UH": "interjection"
-            }
-            return [{"token": token, "tag": tag, "description": descriptions.get(tag, "other grammatical role")}
-                    for token, tag in tagged]
-        except Exception as e:
-            return {"error": f"POS tagging unavailable: {e}",
-                    "note": "Install NLTK and its averaged_perceptron_tagger_eng resource, then try again."}
-
     def wsd(self,word,context):
         try:
             import nltk
