@@ -38,11 +38,11 @@ ORDERS = [
 ]
 
 ASPECTS = {
-    "fit": {"label": "sizing and fit", "terms": ["size", "sizing", "saiz", "ukuran", "fit", "muat", "besar", "kecil", "ngam", "accurate"], "query": "saiz size ukuran fit muat besar kecil"},
-    "fabric": {"label": "fabric and comfort", "terms": ["kain", "fabric", "material", "panas", "hot", "comfortable", "comfort", "selesa", "lembut", "cotton", "sejuk"], "query": "kain fabric material panas selesa lembut"},
-    "quality": {"label": "stitching and quality", "terms": ["jahitan", "stitch", "sewing", "quality", "kualiti", "koyak", "rosak", "lubang", "hole", "kemas"], "query": "jahitan stitching quality kemas koyak"},
-    "colour": {"label": "colour and appearance", "terms": ["colour", "color", "warna", "gambar", "picture", "cantik", "design", "rupa"], "query": "warna colour gambar cantik design"},
-    "delivery": {"label": "delivery experience", "terms": ["delivery", "shipping", "penghantaran", "pos", "courier", "lambat", "cepat", "sampai"], "query": "delivery shipping penghantaran pos courier cepat lambat"},
+    "fit": {"label": "sizing and fit", "terms": ["size", "measurement", "fit", "tight", "loose", "big", "small", "accurate"], "query": "size measurement fit tight loose"},
+    "fabric": {"label": "fabric and comfort", "terms": ["fabric", "hot", "uncomfortable", "comfortable", "soft", "itchy", "cool", "cotton", "breathable"], "query": "fabric material hot comfortable soft cotton"},
+    "quality": {"label": "stitching and quality", "terms": ["stitching", "quality", "neat", "thread", "torn", "damaged", "hole", "sloppy"], "query": "stitching quality workmanship neat thread torn"},
+    "colour": {"label": "colour and appearance", "terms": ["colour", "picture", "attractive", "design", "appearance", "faded", "shade"], "query": "colour picture attractive design appearance shade"},
+    "delivery": {"label": "delivery experience", "terms": ["delivery", "shipping", "ship", "courier", "slow", "fast", "arrive", "parcel"], "query": "delivery shipping courier slow fast parcel"},
 }
 
 
