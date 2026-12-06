@@ -217,7 +217,7 @@ def _product_answer_single(question, product_context=False, entities=None):
         if product_context and aspect_key == "fit" else ""
     )
     entity_terms = " ".join(item["text"] for item in entities if item["label"] in ("SIZE", "MATERIAL", "COLOUR"))
-    query = learning.normalize_rojak(question) + " " + entity_terms + " " + aspect["query"]
+    query = question + " " + entity_terms + " " + aspect["query"]
     hits = BOT.retrieve(query, top_k=25)
     relevant = []
     seen = set()
