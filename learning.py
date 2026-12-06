@@ -101,7 +101,7 @@ TYPO_CORRECTIONS = {
 
 def _correct_known_typos(text, known_terms=None):
     value = str(text or "").lower()
-    value = re.sub(r"(.)\\1{2,}", r"\\1\\1", value)
+    value = re.sub(r"(.)\1{2,}", r"\1\1", value)
     candidates = set()
     for term in (known_terms or DEFAULT_VOCAB):
         candidates.update(re.findall(r"[a-z0-9]+", term.lower()))
