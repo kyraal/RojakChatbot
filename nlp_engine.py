@@ -50,7 +50,7 @@ BM_LANGUAGE_MARKERS = {
     "mana", "kenapa", "apa", "bila", "ni", "tu", "lah", "je", "sangat",
     "cantik", "selesa", "kain", "baju", "saiz", "warna", "jahitan",
     "penghantaran", "panas", "muat", "ngam", "lawa", "sampai", "lambat",
-    "bagus", "tebal", "lembut", "anak", "beli", "barang", "cepat"
+    "bagus", "tebal", "lembut", "anak", "beli", "barang", "cepat", "takde", "takda", "korang", "cam", "gitu", "sikit", "kan", "dgn"
 }
 EN_LANGUAGE_MARKERS = {
     "the", "is", "are", "was", "were", "and", "for", "with", "this", "that",
@@ -59,7 +59,7 @@ EN_LANGUAGE_MARKERS = {
     "stitching", "delivery", "comfortable", "comfort", "good", "bad", "same",
     "picture", "order", "please", "i", "you", "it", "very", "not", "have",
     "material", "soft", "fast", "shipping", "seller", "review", "nice",
-    "quality", "fit", "small", "large", "arrived", "received"
+    "quality", "fit", "small", "large", "arrived", "received", "comfy", "hot", "neat", "loose", "tight", "breathable", "itchy", "slow", "arrive", "parcel", "stitch", "attractive", "shade"
 }
 
 
