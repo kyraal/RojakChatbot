@@ -45,7 +45,6 @@ Open the local URL printed by Streamlit (usually http://localhost:8501).
 | Knowledge-based answers | Review corpus retrieval + cosine similarity + evidence display | Answers are bounded by the customer reviews, not seller policy or live order data. |
 | REGEX / preprocessing | URL, mention, punctuation, repeated-character and whitespace handling | Preserves word content and emoji-independent text. |
 | Morphology | Optional Sastrawi stemming demo | Malay stemming only; not applied to retrieval by default to preserve original forms. |
-| POS tagging | NLTK Penn Treebank tagger retained as a backend syllabus utility | English-centric; the admin demo has been removed because it was not reliable for BM/Rojak. |
 | Semantic analysis / WSD | NLTK Lesk demo | Demonstration only; weak on Rojak and short contexts. |
 | Named Entity Recognition | spaCy trainable NER + EntityRuler | Extracts PRODUCT, COLOUR, SIZE, MATERIAL and PLATFORM; train locally with the annotated starter corpus. |
 | TF-IDF | Word unigrams/bigrams + character n-grams | Core retrieval method. |
@@ -67,7 +66,7 @@ Open the local URL printed by Streamlit (usually http://localhost:8501).
 ## Files
 
 - `app.py` — Streamlit interface and navigation
-- `nlp_engine.py` — preprocessing, retrieval, sentiment evaluation and syllabus demonstrations
+- `nlp_engine.py` — preprocessing, retrieval, sentiment evaluation, LDA, WSD and Word2Vec demonstrations
 - `data/dataset.csv` — place the original dataset here
 - `corrections.csv` — created locally when users submit feedback (gitignored)
 
@@ -103,8 +102,7 @@ Open `http://127.0.0.1:8765` for the shop and `http://127.0.0.1:8765/admin` for 
 - **Learning dashboard:** pending / approved / rejected counts, vocabulary size, training-example count and classifier evaluation history.
 - **Sentiment analysis:** review ratings are converted to proxy labels (1–2 negative, 3 neutral, 4–5 positive). A word + character TF-IDF Logistic Regression model is evaluated on a held-out split; the dashboard shows the rating distribution and classification metrics. Overall-sentiment questions can be answered from the dataset-wide rating distribution.
 - **LDA topic modelling:** Latent Dirichlet Allocation discovers recurring word co-occurrence patterns in the review corpus. The dashboard displays topic keywords, the number of assigned reviews and sample excerpts. Topics require human interpretation and are not verified product categories.
-- **POS tagging:** an NLTK Penn Treebank tagger demo identifies grammatical roles in a user-entered sentence. Its pretrained model is English-centric, so BM/Rojak tags are exploratory and may be inaccurate.
-- **Speech input:** the browser records audio with MediaRecorder and sends it to a local faster-whisper model; language is detected automatically, so users do not select BM/English/Rojak. Users can review/edit the transcript before sending. First transcription downloads the selected Whisper model; default is `small` on CPU with INT8. Set `WHISPER_MODEL_SIZE=tiny` for a faster, less accurate option.
+- **Speech input:** the browser records audio with MediaRecorder and sends it to a local Mesolitica Malaysian Whisper model via Hugging Face Transformers; language is detected automatically, so users do not select BM/English/Rojak. Users can review/edit the transcript before sending. First transcription downloads the selected Whisper model; default is `small` on CPU with INT8. Set `WHISPER_MODEL_SIZE=tiny` for a faster, less accurate option.
 
 ### Important data and evaluation safeguards
 
@@ -123,15 +121,17 @@ Open `http://127.0.0.1:8765` for the shop and `http://127.0.0.1:8765/admin` for 
 - **Entity-aware handling:** extracted SIZE, MATERIAL and COLOUR spans can enrich retrieval and help infer an aspect only when the primary Logistic Regression classifier is uncertain. NER does not invent product availability or product-specific review facts.
 - **Language profile:** the admin dashboard reports English, Bahasa Melayu, mixed/Rojak and uncertain review counts using an explicit lexical-marker heuristic. It is an estimate, not gold-standard language annotation; manually audit a random sample before reporting it as a definitive dataset label.
 - **Spelling robustness:** approved vocabulary normalisation now covers both `size` and `saiz`, plus `jahitan` / `stitching` / `sewing`. A conservative domain typo corrector handles curated variants and only applies fuzzy matching against known vocabulary; unrelated words are left unchanged.
-- **Admin UI:** the POS tagging demo has been removed from the dashboard. The POS implementation remains in the codebase as an English-centric syllabus utility.
 
-Install updated dependencies and train NER:
+Install the complete dependency set and train the spaCy NER model:
 
 ```bash
-pip install -r requirements.txt
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 python train_ner.py
 python web_app.py
 ```
+
+**Whisper note:** this project uses Hugging Face `transformers` to load `mesolitica/malaysian-whisper-base`; it does not use the separate `openai-whisper` or `faster-whisper` packages. The first transcription downloads the model from Hugging Face, so an internet connection is needed.
 
 **NER evaluation caution:** the starter NER corpus is deliberately small and manually authored for the assignment demonstration. Report the held-out precision, recall and F1 printed by the training script, and expand the annotations with independently labelled examples before claiming robust generalisation to Malaysian Rojak.
 
@@ -154,7 +154,7 @@ Install the updated dependencies:
 pip install -r requirements.txt
 ```
 
-The HTML chat uses the locally loaded `mesolitica/malaysian-whisper-base` Transformers model. It was fine-tuned for Malaysian Malay (including local Malay) and English (including Manglish). The first voice transcription downloads the model; later recordings reuse it while the Python server remains running. Audio is resampled to 16 kHz and chunked for recordings longer than 30 seconds. Language is not forced, so Whisper attempts automatic detection. No browser language selector or Whisper API key is required. Mixed BM-English code-switching still needs validation with real recordings.
+The HTML chat uses `mesolitica/malaysian-whisper-base` through Hugging Face Transformers (`AutoProcessor`, `AutoModelForSpeechSeq2Seq` and the automatic-speech-recognition pipeline). It was fine-tuned for Malaysian Malay (including local Malay) and English (including Manglish). The first voice transcription downloads the model; later recordings reuse it while the Python server remains running. Audio is resampled to 16 kHz and chunked for recordings longer than 30 seconds. Language is not forced, so Whisper attempts automatic detection. No browser language selector or Whisper API key is required. Mixed BM-English code-switching still needs validation with real recordings.
 
 
 ## spaCy NER training and validation
