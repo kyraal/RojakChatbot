@@ -223,7 +223,7 @@ def product_answer(question, product_context=False, entities=None):
     """Answer separate aspects when a user asks a compound Rojak question."""
     clauses = [
         part.strip(" ,.!?;")
-        for part in re.split(r"\\b(?:and|dan|also|plus)\\b|[;&]", str(question), flags=re.IGNORECASE)
+        for part in re.split(r"\b(?:and|dan|also|plus)\b|[;&]", str(question), flags=re.IGNORECASE)
         if part.strip(" ,.!?;")
     ]
     if len(clauses) < 2:
