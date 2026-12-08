@@ -1,23 +1,32 @@
-# Rojak Wardrobe HTML website
+# RojakChatbot HTML application
 
-Run from this folder:
+Run from the repository root with Python 3.11:
 
-```powershell
-python web_app.py
+```bash
+source venv311/bin/activate
+python3 -m pip install -r requirements.txt
+python3 web_app.py
 ```
 
-Open `http://127.0.0.1:8765` in a browser. The Python standard-library server serves `web/index.html`, `web/styles.css`, and `web/app.js`, and runs the chatbot API. The existing `data/dataset.csv` and `nlp_engine.py` provide the 450 review records and TF-IDF retrieval. No additional web framework is required. The original Streamlit files remain for comparison.
+Open `http://127.0.0.1:8765`. The admin dashboard is at `/admin`.
+The terminal prints the password for that run. You can set `ROJAK_ADMIN_PASSWORD` before startup to choose one. Guest and Admin pages both have a route back to the login screen.
 
-## What the chatbot does
+## Active application
 
-- Understands common English, Malay and mixed terms for fit, fabric, stitching, colour and delivery.
-- Retrieves relevant reviews and gives a question-specific English response with original review excerpts.
-- Checks two fictional order records when the customer provides an order or parcel code.
-- Attaches a removable product card when a customer chooses **Ask about collection**. The order card is attached only from an order detail page. The chosen card is passed to the chatbot with the next message and can be removed with **×** before sending.
-- Shows a fresh greeting and quick questions when chat is first opened or reopened after 30 minutes.
-- Accepts corrections in chat and stores them in `web_feedback.jsonl` for review. Corrections are not automatically treated as verified facts.
-- Records microphone audio with live sound-responsive bars, shows an interim transcript when browser speech recognition is supported, and offers playback of the captured clip before sending. The transcript is added to the message box only when the customer chooses **Use transcript in message**. Speech recognition accuracy for mixed language varies by browser.
+- `web/index.html`, `web/styles.css` and `web/app.js` provide the storefront and chat UI.
+- `web_app.py` serves the site and exposes the chat, feedback and speech transcription endpoints.
+- `learning.py` provides Rojak normalization, aspect classification, approved vocabulary learning and classifier evaluation.
+- `nlp_engine.py` provides TF-IDF review retrieval, sentiment analysis and LDA topic analysis.
+- `rojak_ner.py` provides domain entity extraction through spaCy NER and EntityRuler patterns.
+- Catalogue colour choices come from `web_app.py` and are separate from review evidence. Likely typos are confirmed before answering; helpfulness feedback appears after answers.
 
-Product cards, prices, orders and return policy are classroom simulations. The website now presents a women's Baju Kurung and kurta collection. The existing review dataset describes Baju Melayu/kurta garments and does not identify these women's styles, so the chatbot does not claim that the reviews verify fit for a specific women's cut. The website runs locally; it has not been published to a hosting service.
+## Voice input
 
-Add your images using the filenames in [web/assets/README.md](web/assets/README.md). Until an image is supplied, product cards use the built-in garment illustrations and the header uses the text logo.
+The browser records audio with MediaRecorder. The server decodes it with PyAV, resamples it to 16 kHz mono and sends it to `mesolitica/malaysian-whisper-base` through Hugging Face Transformers. Language is not forced. The transcript is placed in the message box for review/editing; the user must press Send.
+
+The first transcription downloads the model from Hugging Face. A working internet connection is required for the initial download. Code-switched English/BM/Rojak accuracy must be measured using manually corrected reference transcripts; do not assume perfect transcription.
+The mic panel shows sound-responsive bars while recording, an animated processing state while Whisper works, and the editable transcript once ready.
+
+## Data and simulation limits
+
+The 450-review dataset describes a Baju Melayu collection and is not tagged to each simulated storefront product. Product cards, prices and the two order records are classroom demo data. The chatbot must not present review evidence as verified product-specific specifications, seller policy, refunds or real-world tracking information.

@@ -10,12 +10,44 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
-<body>
+<body class="role-gate">
+  <section class="login-screen" id="login-screen" aria-label="Choose how to enter Rojak Wardrobe">
+    <div class="login-card">
+      <div class="login-brand">ROJAK <em>WARDROBE</em></div>
+      <div class="kicker">WELCOME TO ROJAK WARDROBE</div>
+      <h1>How would you<br><i>like to enter?</i></h1>
+      <p class="login-intro">A little help with your shopping, whichever way you choose.</p>
+      <div class="login-choices">
+        <button class="login-choice" id="guest-entry" type="button">
+          <span class="login-icon" aria-hidden="true">♙</span>
+          <strong>Continue as Guest</strong>
+          <small>Browse the collection and chat with us</small>
+          <span class="login-arrow">↗</span>
+        </button>
+        <button class="login-choice" id="admin-entry" type="button">
+          <span class="login-icon" aria-hidden="true">✦</span>
+          <strong>Admin</strong>
+          <small>Enter the learning dashboard</small>
+          <span class="login-arrow">↗</span>
+        </button>
+      </div>
+      <form class="admin-entry-form" id="admin-entry-form" hidden>
+        <label for="admin-entry-text">Admin access</label>
+        <div class="admin-entry-field">
+          <input id="admin-entry-text" type="password" placeholder="Enter password" autocomplete="current-password" required>
+          <button type="submit" aria-label="Continue to admin">Continue</button>
+        </div>
+        <p id="admin-entry-error" class="login-error" role="alert" hidden></p>
+      </form>
+      <div class="login-foot">Modern Malaysian style · English, BM or Rojak</div>
+    </div>
+  </section>
+
   <div class="announcement">Modern Malaysian style · Ask us in English, BM or Rojak</div>
   <header class="site-header">
     <button class="brand" data-page="home" aria-label="Rojak Wardrobe home"><img class="brand-logo" src="/assets/logo.png" alt="" onerror="this.style.display='none'"> ROJAK <em>WARDROBE</em></button>
     <nav aria-label="Main navigation"><button data-page="home" class="nav-active">Shop</button><button data-page="orders">My Orders</button><button data-page="story">Our Story</button></nav>
-    <div class="header-actions"><span class="account">◉ <span>Aina</span></span><button class="support-link" id="header-support">Chat with us <span aria-hidden="true">↗</span></button></div>
+    <div class="header-actions"><span class="account">◉ <span>Guest</span></span><button class="return-login" id="return-login" type="button">Back to login</button><button class="support-link" id="header-support">Chat with us <span aria-hidden="true">↗</span></button></div>
   </header>
 
   <main>
@@ -39,10 +71,9 @@
     <div class="chat-messages" id="chat-messages" role="log" aria-live="polite"></div>
     <div class="chat-attachment" id="chat-attachment" hidden></div>
     <div class="voice-preview" id="voice-preview" hidden>
-      <div class="voice-top"><div class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><strong id="voice-status">Listening…</strong><button id="voice-discard" type="button" aria-label="Discard voice recording">×</button></div>
+      <div class="voice-top"><div class="voice-indicator"><div class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div><strong id="voice-status" role="status">Listening…</strong><span class="voice-hint">English · BM · Rojak detected automatically</span></div></div><button id="voice-discard" type="button" aria-label="Discard voice recording">×</button></div>
       <p id="voice-transcript" aria-live="polite">Speak now. Your words will appear here.</p>
       <audio id="voice-playback" controls hidden aria-label="Play back your recorded voice"></audio>
-      <button id="voice-use-text" type="button" hidden>Use transcript in message</button>
     </div>
     <div class="chat-tools"><button id="voice-button" title="Speak a question" aria-label="Speak a question">🎙</button><input id="chat-input" type="text" maxlength="1000" placeholder="Ask in English, BM or Rojak…" aria-label="Your message"><button id="send-button" aria-label="Send message">Send</button></div>
     <div class="chat-disclaimer">Product answers are based on customer reviews.</div>

@@ -1,5 +1,5 @@
 const $ = (selector) => document.querySelector(selector);
-const state = { products: [], orders: [], messages: [], lastOpen: 0, recognition: null, recorder: null, voiceStream: null, audioUrl: null, audioContext: null, meterFrame: null, voiceText: "", voiceSession: 0, recording: false, attachment: null };
+const state = { products: [], orders: [], messages: [], lastOpen: 0, recorder: null, voiceStream: null, audioUrl: null, audioContext: null, meterFrame: null, voiceText: "", voiceSession: 0, recording: false, attachment: null };
 const suggestions = ["Kain dia panas tak?", "Jahitan kemas ke?", "Warna okay tak?", "Where is my order?"];
 const palette = { navy: ["#143a72", "#315ca1"], sage: ["#6e1733", "#9c3b58"], sand: ["#a32135", "#d44752"] };
 
@@ -34,12 +34,28 @@ function renderProducts() {
   $("#hero-garment").innerHTML = `<img src="/assets/hero.jpg?v=2" alt="Woman wearing Rojak Wardrobe clothing" onload="this.nextElementSibling.hidden=true" onerror="this.style.display='none'"><span class="garment-fallback">${garmentSvg("navy")}</span>`;
   const root = $("#product-grid"); root.replaceChildren();
   state.products.forEach(product => {
+    let selectedColour = product.colour;
     const card = document.createElement("article"); card.className = "product-card";
-    card.innerHTML = `<div class="product-image ${product.style}"><span class="tag">${product.tag}</span>${productImage(product)}</div><div class="product-info"><h3></h3><div class="product-meta"></div><div class="product-bottom"><strong></strong><button type="button">Ask about collection</button></div></div>`;
+    card.innerHTML = `<div class="product-image ${product.style}"><span class="tag">${product.tag}</span>${productImage(product)}</div><div class="product-info"><h3></h3><div class="product-meta"></div><div class="colour-options" role="group" aria-label="Choose colour"></div><small class="photo-note"></small><div class="product-bottom"><strong></strong><button type="button">Ask about collection</button></div></div>`;
     card.querySelector("h3").textContent = product.name;
-    card.querySelector(".product-meta").textContent = product.colour;
+    const colourLabel = card.querySelector(".product-meta");
+    const photoNote = card.querySelector(".photo-note");
+    const options = card.querySelector(".colour-options");
+    const updateColour = () => {
+      colourLabel.textContent = selectedColour;
+      photoNote.textContent = selectedColour === product.colour ? "" : `Photo shows ${product.colour}`;
+      options.querySelectorAll("button").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.colour === selectedColour)));
+    };
+    (product.colours || [{name: product.colour, hex: "#244c98"}]).forEach(colour => {
+      const swatch = document.createElement("button"); swatch.type = "button"; swatch.className = "colour-swatch";
+      swatch.dataset.colour = colour.name; swatch.title = colour.name; swatch.setAttribute("aria-label", colour.name);
+      swatch.style.setProperty("--swatch", colour.hex);
+      swatch.addEventListener("click", () => { selectedColour = colour.name; updateColour(); });
+      options.append(swatch);
+    });
+    updateColour();
     card.querySelector("strong").textContent = `RM ${product.price.toFixed(2)}`;
-    card.querySelector("button").addEventListener("click", () => openChat({ kind: "product", id: product.id, name: product.name, variant: product.colour, style: product.style }));
+    card.querySelector(".product-bottom button").addEventListener("click", () => openChat({ kind: "product", id: product.id, name: product.name, variant: selectedColour, style: product.style }));
     root.append(card);
   });
 }
@@ -139,14 +155,40 @@ function renderMessages() {
       message.evidence.forEach(hit => { const quote = document.createElement("blockquote"); quote.textContent = `${hit.rating ?? "–"}★  ${hit.review}`; details.append(quote); });
       root.append(details);
     }
-    if (message.role === "assistant" && index > 0 && !message.quickReplies) {
+    if (message.role === "assistant" && message.spelling) {
+      const choices = document.createElement("div"); choices.className = "quick-replies action-choices";
+      const yes = document.createElement("button"); yes.type = "button";
+      yes.textContent = message.language === "ms" ? "Ya, betul" : message.language === "rojak" ? "Ya, that's right" : "Yes, that's right";
+      yes.addEventListener("click", () => {
+        const previous = state.messages.slice(0, index).reverse().find(item => item.role === "customer");
+        sendMessage(message.spelling.question, previous?.attachment || null);
+      });
+      const edit = document.createElement("button"); edit.type = "button";
+      edit.textContent = message.language === "ms" ? "Edit soalan" : "Edit my question";
+      edit.addEventListener("click", () => { $("#chat-input").value = message.spelling.question; $("#chat-input").focus(); });
+      choices.append(yes, edit); root.append(choices);
+    } else if (message.role === "assistant" && message.type === "clarify" && message.suggestions?.length) {
+      const choices = document.createElement("div"); choices.className = "quick-replies action-choices";
+      message.suggestions.forEach(option => {
+        const button = document.createElement("button"); button.type = "button"; button.textContent = option.label;
+        button.addEventListener("click", () => {
+          const previous = state.messages.slice(0, index).reverse().find(item => item.role === "customer");
+          const question = message.language === "ms" ? `Saya nak tahu tentang ${option.label}` : message.language === "rojak" ? `Nak tahu pasal ${option.label}` : `Tell me about ${option.label}`;
+          sendMessage(question, previous?.attachment || null);
+        });
+        choices.append(button);
+      });
+      root.append(choices);
+    }
+    if (message.role === "assistant" && index > 0 && ["reviews", "order", "catalogue", "sentiment", "insufficient"].includes(message.type)) {
       const feedback = document.createElement("div"); feedback.className = "feedback-wrap";
-      const trigger = document.createElement("button"); trigger.className = "feedback-trigger"; trigger.textContent = "Correct this answer";
+      const trigger = document.createElement("button"); trigger.className = "feedback-trigger";
+      trigger.textContent = message.language === "ms" ? "Betulkan jawapan" : message.language === "rojak" ? "Correct jawapan ini" : "Correct this answer";
       trigger.addEventListener("click", () => {
         if (feedback.querySelector("form")) { feedback.querySelector("form").remove(); return; }
         const form = document.createElement("form"); form.className = "feedback-form";
-        const field = document.createElement("textarea"); field.placeholder = "What should the assistant have answered?"; field.required = true; field.maxLength = 2000;
-        const submit = document.createElement("button"); submit.type = "submit"; submit.textContent = "Submit correction";
+        const field = document.createElement("textarea"); field.placeholder = message.language === "ms" ? "Apakah jawapan yang sepatutnya?" : "What should the assistant have answered?"; field.required = true; field.maxLength = 2000;
+        const submit = document.createElement("button"); submit.type = "submit"; submit.textContent = message.language === "ms" ? "Hantar pembetulan" : "Submit correction";
         form.append(field, submit); feedback.append(form); field.focus();
         form.addEventListener("submit", async event => {
           event.preventDefault();
@@ -158,7 +200,16 @@ function renderMessages() {
           } catch (_) { toast("Could not save correction"); }
         });
       });
-      feedback.append(trigger); root.append(feedback);
+      feedback.append(trigger);
+      const helpful = document.createElement("div"); helpful.className = "helpful-prompt";
+      const prompt = document.createElement("span");
+      prompt.textContent = message.language === "ms" ? "Adakah jawapan ini membantu?" : message.language === "rojak" ? "Jawapan ni helpful tak?" : "Was this answer helpful?";
+      const yes = document.createElement("button"); yes.type = "button"; yes.textContent = message.language === "ms" ? "Ya" : "Yes";
+      const no = document.createElement("button"); no.type = "button"; no.textContent = message.language === "ms" ? "Tidak" : "No";
+      yes.addEventListener("click", () => { helpful.replaceChildren(document.createTextNode(message.language === "ms" ? "Terima kasih atas maklum balas!" : "Thanks for the feedback!")); });
+      no.addEventListener("click", () => { helpful.replaceChildren(document.createTextNode(message.language === "ms" ? "Beritahu kami jawapan yang lebih tepat di bawah." : "Tell us what the answer should be below.")); if (!feedback.querySelector("form")) trigger.click(); });
+      helpful.append(prompt, yes, no); feedback.append(helpful);
+      root.append(feedback);
     }
   });
   root.scrollTop = root.scrollHeight;
@@ -171,9 +222,12 @@ function appendMessage(role, text, extra = {}) {
 function openChat(attachment = null) {
   const now = Date.now();
   if (!state.messages.length || now - state.lastOpen > 30 * 60 * 1000) {
-    appendMessage("assistant", "Hi Aina! 👋 Welcome to Rojak Wardrobe. What can I help you with today? Ask in English, BM or Rojak.", { quickReplies: true });
+    appendMessage("assistant", "Hi! 👋 Welcome to Rojak Wardrobe. What can I help you with today? Ask in English, BM or Rojak.", { quickReplies: true });
   }
   state.lastOpen = now; saveChat();
+  // Repaint restored local history whenever the chat opens; do not wait for
+  // the next message append to trigger the first render.
+  renderMessages();
   $("#chat-panel").classList.add("open"); $("#chat-panel").setAttribute("aria-hidden", "false");
   $("#floating-chat").hidden = true;
   if (attachment) {
@@ -190,17 +244,17 @@ function closeChat() {
   $("#floating-chat").hidden = false;
 }
 
-async function sendMessage(preset = null) {
+async function sendMessage(preset = null, contextOverride = null) {
   const input = $("#chat-input"); const text = (preset || input.value).trim();
   if (!text) return;
-  const attached = state.attachment;
+  const attached = contextOverride || state.attachment;
   input.value = ""; appendMessage("customer", text, attached ? { attachment: attached } : {});
   state.attachment = null; renderAttachment();
   const send = $("#send-button"); send.disabled = true;
   try {
-    const response = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: text, context: attached ? { kind: attached.kind, id: attached.id } : null }) });
+    const response = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: text, context: attached ? { kind: attached.kind, id: attached.id, variant: attached.variant } : null }) });
     if (!response.ok) throw new Error("Chat service unavailable");
-    const data = await response.json(); appendMessage("assistant", data.reply, { evidence: data.evidence || [] });
+    const data = await response.json(); appendMessage("assistant", data.reply, { evidence: data.evidence || [], suggestions: data.suggestions || [], spelling: data.spelling || null, type: data.type, language: data.language, responseTimeMs: data.response_time_ms });
   } catch (_) { appendMessage("assistant", "Sorry, I couldn't connect to the shop assistant. Please try again."); }
   finally { send.disabled = false; input.focus(); }
 }
@@ -246,8 +300,6 @@ function stopVoice() {
   $("#voice-button").setAttribute("aria-pressed", "false");
   $("#voice-button").setAttribute("aria-label", "Speak a question");
   setVoiceStatus("Processing recording…");
-  const recognition = state.recognition; state.recognition = null;
-  if (recognition) { try { recognition.stop(); } catch (_) {} }
   if (state.recorder?.state === "recording") state.recorder.stop();
   state.voiceStream?.getTracks().forEach(track => track.stop());
   state.voiceStream = null;
@@ -259,7 +311,8 @@ function discardVoice() {
   if (state.audioUrl) URL.revokeObjectURL(state.audioUrl);
   state.audioUrl = null; state.voiceText = "";
   $("#voice-playback").pause(); $("#voice-playback").removeAttribute("src"); $("#voice-playback").hidden = true;
-  $("#voice-use-text").hidden = true; $("#voice-preview").hidden = true;
+  $("#voice-preview").hidden = true;
+  $("#voice-preview").classList.remove("listening", "transcribing", "ready", "voice-error");
 }
 
 async function startVoice() {
@@ -283,35 +336,53 @@ async function startVoice() {
   const chunks = [];
   state.recorder = recorder;
   recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
-  recorder.onstop = () => {
+  recorder.onstop = async () => {
     if (session !== state.voiceSession) return;
     if (!chunks.length) { setVoiceStatus("No audio was captured. Try again."); return; }
     if (state.audioUrl) URL.revokeObjectURL(state.audioUrl);
     const clip = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
     state.audioUrl = URL.createObjectURL(clip);
     const playback = $("#voice-playback"); playback.src = state.audioUrl; playback.hidden = false;
-    $("#voice-use-text").hidden = !state.voiceText;
-    setVoiceStatus(state.voiceText ? "Recording captured. Listen or use the transcript." : "Recording captured. Listen back; transcription was unavailable.");
+    $("#voice-preview").classList.add("transcribing");
+    setVoiceStatus("Transcribing your recording…");
+    $("#voice-transcript").textContent = "Whisper is processing your English, BM or mixed-language speech. This may take a moment.";
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("Could not read the recording"));
+        reader.readAsDataURL(clip);
+      });
+      const audio = String(dataUrl).split(",")[1] || "";
+      const response = await fetch("/api/transcribe", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({audio})
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Whisper transcription failed");
+      if (session !== state.voiceSession) return;
+      $("#voice-preview").classList.remove("transcribing");
+      $("#voice-preview").classList.add("ready");
+      state.voiceText = result.text || "";
+      $("#voice-transcript").textContent = state.voiceText || "No speech detected.";
+      if (state.voiceText) {
+        // Put the transcript into the normal message field so the user can
+        // correct recognition mistakes before deliberately pressing Send.
+        $("#chat-input").value = state.voiceText;
+        $("#chat-input").focus();
+        setVoiceStatus("Transcript ready");
+      } else {
+        setVoiceStatus("No speech detected · try recording again");
+      }
+    } catch (error) {
+      if (session !== state.voiceSession) return;
+      $("#voice-preview").classList.remove("transcribing");
+      $("#voice-preview").classList.add("voice-error");
+      $("#voice-transcript").textContent = error.message;
+      setVoiceStatus("Transcription failed");
+    }
   };
   recorder.start();
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!Recognition) { $("#voice-transcript").textContent = "Live transcription is unavailable in this browser, but your audio is being recorded."; return; }
-  const recognition = new Recognition(); state.recognition = recognition;
-  recognition.lang = "ms-MY"; recognition.interimResults = true; recognition.continuous = true;
-  recognition.onresult = event => {
-    let finalText = "", interimText = "";
-    for (const result of event.results) {
-      if (result.isFinal) finalText += result[0].transcript + " ";
-      else interimText += result[0].transcript;
-    }
-    state.voiceText = (finalText + interimText).trim();
-    $("#voice-transcript").textContent = (finalText + interimText).trim() || "Listening for speech…";
-    $("#voice-use-text").hidden = !state.voiceText;
-  };
-  recognition.onerror = event => { if (event.error !== "no-speech") $("#voice-transcript").textContent = "Transcription unavailable. Your audio can still be played back."; };
-  recognition.onend = () => { if (state.recording) stopVoice(); };
-  try { recognition.start(); }
-  catch (_) { state.recognition = null; $("#voice-transcript").textContent = "Transcription unavailable. Your audio is still being recorded."; }
 }
 
 async function init() {
@@ -322,6 +393,40 @@ async function init() {
   } catch (_) { toast("Could not load the shop. Please restart the Python server."); }
   try { const saved = JSON.parse(localStorage.getItem("rojak-chat-v1") || "null"); if (saved) { state.messages = saved.messages || []; state.lastOpen = saved.lastOpen || 0; } } catch (_) {}
   document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => { closeChat(); showPage(button.dataset.page); }));
+  $("#guest-entry").addEventListener("click", () => {
+    document.body.classList.remove("role-gate");
+    $("#login-screen").setAttribute("aria-hidden", "true");
+  });
+  $("#return-login").addEventListener("click", () => {
+    closeChat(); showPage("home");
+    document.body.classList.add("role-gate");
+    $("#login-screen").setAttribute("aria-hidden", "false");
+    $("#admin-entry-form").hidden = true;
+    $("#admin-entry-text").value = "";
+  });
+  $("#admin-entry").addEventListener("click", () => {
+    const form = $("#admin-entry-form");
+    form.hidden = false;
+    $("#admin-entry-text").focus();
+  });
+  $("#admin-entry-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const error = $("#admin-entry-error");
+    const button = $("#admin-entry-form button[type=submit]");
+    error.hidden = true; button.disabled = true;
+    try {
+      const response = await fetch("/api/admin/login", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({password: $("#admin-entry-text").value})});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not sign in");
+      window.location.href = "/admin";
+    } catch (failure) {
+      error.textContent = failure.message; error.hidden = false;
+      $("#admin-entry-text").focus();
+    } finally { button.disabled = false; }
+  });
+  if (new URLSearchParams(window.location.search).has("admin")) {
+    $("#admin-entry-form").hidden = false;
+  }
   [["#header-support", null], ["#floating-chat", null], ["#band-support", null], ["#story-support", null]].forEach(([selector]) => $(selector).addEventListener("click", () => openChat()));
   $("#hero-shop").addEventListener("click", () => $("#collection").scrollIntoView({ behavior: "smooth" }));
   $("#chat-back").addEventListener("click", closeChat); $("#chat-close").addEventListener("click", closeChat);
@@ -329,11 +434,6 @@ async function init() {
   $("#chat-input").addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); sendMessage(); } });
   $("#voice-button").addEventListener("click", startVoice);
   $("#voice-discard").addEventListener("click", discardVoice);
-  $("#voice-use-text").addEventListener("click", () => {
-    if (!state.voiceText) return;
-    const input = $("#chat-input"); input.value = [input.value.trim(), state.voiceText].filter(Boolean).join(" ");
-    input.focus(); toast("Transcript added. Check it before sending.");
-  });
   document.addEventListener("keydown", event => { if (event.key === "Escape") closeChat(); });
 }
 
