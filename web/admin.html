@@ -18,7 +18,7 @@
 <p class="model-note"><strong>Supervised ML:</strong> word (1–2) and character (2–5) TF-IDF features + class-balanced Logistic Regression, trained on seed examples and admin-approved corrections. <strong>Hybrid evaluation:</strong> Logistic Regression above 0.38 confidence; below that, keyword rules. <strong>Live chatbot:</strong> Logistic Regression → spaCy NER / EntityRuler → keyword fallback. The evaluation hybrid does not include NER.</p>
 <p class="muted">Uses the same fixed, separately labelled test set for a seed-only baseline and a model trained with approved corrections. The test set is not used for training.</p><div id="evaluation">No evaluation run yet.</div><h3>Evaluation history</h3><div id="history"></div></section>
 <section><div class="row" style="justify-content:space-between"><h2>Retrieval evaluation</h2><button id="evaluate-retrieval">Evaluate retrieval</button></div>
-<p class="muted">Measures whether the five reviews retrieved for each query match the starter relevance labels in data/retrieval_test_set.csv. Review IDs refer to the dataset No. column. Please validate these starter labels with classmates before treating the scores as final.</p>
+<p class="muted">Measures whether the five reviews retrieved for each query match the starter relevance labels in data/retrieval_test_set.csv. Review IDs refer to the dataset No. column.</p>
 <div id="retrieval-evaluation">No retrieval evaluation run yet.</div><h3>Retrieval evaluation history</h3><div id="retrieval-history"></div></section>
 <section>
 <div class="row" style="justify-content:space-between"><h2>Sentiment analysis</h2><button id="analyse-sentiment" class="secondary">Analyse reviews</button></div>
