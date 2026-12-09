@@ -87,8 +87,8 @@ DEFAULT_VOCAB = {
     "shipping": "delivery", "penghantaran": "delivery", "courier": "delivery",
 }
 
-# Conservative, domain-specific spelling correction. Fuzzy matching is only
-# attempted against known domain vocabulary; arbitrary words are not rewritten.
+# Conservative, domain-specific spelling correction. Suggestions use only the
+# explicit dictionary so valid Malay/Rojak words are not rewritten by similarity.
 TYPO_CORRECTIONS = {
     "matarial": "material", "materail": "material", "matrial": "material", "materiall": "material", "materal": "material", "matariel": "material", "cotten": "cotton",
     "jahitn": "jahitan", "jahiitan": "jahitan", "jahittan": "jahitan", "jahitann": "jahitan", "jaitan": "jahitan", "jahitann": "jahitan",
@@ -112,13 +112,6 @@ def suggest_typo(text):
     for match in re.finditer(r"(?u)\b[\w']+\b", str(text or "")):
         token = match.group().lower()
         corrected = TYPO_CORRECTIONS.get(token)
-        if not corrected and len(token) >= 3 and token not in SPELLING_TERMS:
-            matches = difflib.get_close_matches(token, sorted(SPELLING_TERMS), n=2, cutoff=0.78)
-            if matches and abs(len(token) - len(matches[0])) <= 1:
-                best = difflib.SequenceMatcher(None, token, matches[0]).ratio()
-                runner_up = difflib.SequenceMatcher(None, token, matches[1]).ratio() if len(matches) > 1 else 0
-                if best - runner_up >= 0.08:
-                    corrected = matches[0]
         if corrected and corrected != token:
             revised = text[:match.start()] + corrected + text[match.end():]
             return {"original": match.group(), "corrected": corrected, "question": revised}
