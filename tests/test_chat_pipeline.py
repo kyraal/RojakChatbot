@@ -7,6 +7,21 @@ def test_live_aspect_detection_handles_normalized_bm_and_rojak():
     assert web_app.detects_aspect("Saiz M ngam tak?") == "fit"
 
 
+def test_price_question_uses_selected_catalogue_product():
+    result = web_app._respond_base("berapa harga", {"kind": "product", "id": "BM-101"})
+    assert result["type"] == "catalogue_price"
+    assert "RM89.00" in result["reply"]
+
+
+def test_cod_and_goodbye_have_dedicated_replies():
+    cod = web_app._respond_base("COD boleh ke?")
+    goodbye = web_app._respond_base("bye")
+    assert cod["type"] == "payment_policy"
+    assert "COD" in cod["reply"]
+    assert goodbye["type"] == "social"
+    assert "Goodbye" in goodbye["reply"]
+
+
 def test_compound_question_is_answered_as_separate_aspects(monkeypatch):
     monkeypatch.setattr(web_app, "detects_aspect", lambda question, entities=None: "fabric" if "kain" in question.lower() else "quality")
     def fake_single(question, product_context=False, entities=None):
