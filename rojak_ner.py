@@ -12,6 +12,14 @@ import threading
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = ROOT / "models" / "rojak_ner"
 _LABELS = ("PRODUCT", "COLOUR", "SIZE", "MATERIAL", "PLATFORM")
+# A small post-processing guard for obvious statistical NER false positives.
+_NON_ENTITY_WORDS = {
+    "a", "an", "the", "i", "you", "your", "we", "they", "he", "she", "it",
+    "who", "what", "where", "when", "why", "how", "is", "am", "are", "was",
+    "were", "be", "been", "being", "do", "does", "did", "can", "could",
+    "would", "should", "and", "or", "but", "to", "of", "for", "with", "from",
+    "in", "on", "at", "by", "about"
+}
 _LOCK = threading.Lock()
 _NLP = None
 _MODE = "not_loaded"
@@ -94,6 +102,8 @@ def extract_entities(text):
     found = []
     seen = set()
     for ent in doc.ents:
+        if ent.text.strip().casefold() in _NON_ENTITY_WORDS:
+            continue
         item = (ent.start_char, ent.end_char, ent.label_)
         if item in seen:
             continue
