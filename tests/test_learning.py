@@ -1,6 +1,13 @@
 import learning
 
 
+def test_typo_suggestions_use_only_the_explicit_dictionary():
+    assert learning.suggest_typo("kain ni kurang selesa") is None
+    assert learning.suggest_typo("wanna check this") is None
+    suggestion = learning.suggest_typo("matarial ni lembut")
+    assert suggestion["corrected"] == "material"
+
+
 def test_negation_is_preserved():
     text = learning.normalize_rojak("Kain ni tak panas, comfy tak?")
     assert "tak" in text
