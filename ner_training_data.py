@@ -91,6 +91,43 @@ TEST_TEXTS = [
     ("Cotton satin kurta in dusty pink.", [("Cotton satin", "MATERIAL"), ("kurta", "PRODUCT"), ("dusty pink", "COLOUR")]),
 ]
 
+# Negative examples teach the statistical model that ordinary conversation,
+# questions and complaints do not automatically contain named entities.
+TRAIN_TEXTS.extend([
+    ("Who are you?", []),
+    ("How are you?", []),
+    ("Can you help me?", []),
+    ("What can you do?", []),
+    ("I need help with my order.", []),
+    ("Not happy with the stitching.", []),
+    ("Kain ni kurang selesa.", []),
+    ("I want to know the price.", []),
+    ("How much is this?", []),
+    ("Where is my parcel?", []),
+    ("Is this available?", []),
+    ("Thank you for your help.", []),
+    ("Good morning, I have a question.", []),
+    ("The item arrived yesterday.", []),
+    ("I am looking for a gift.", []),
+    ("Please explain the return policy.", []),
+    ("Can I speak to customer service?", []),
+    ("This is not what I ordered.", []),
+    ("I like this design.", []),
+    ("Bye, thank you.", []),
+])
+DEV_TEXTS.extend([
+    ("Who are you?", []),
+    ("Can you help me with my order?", []),
+    ("Not happy with the stitching.", []),
+    ("Kain ni kurang selesa.", []),
+])
+TEST_TEXTS.extend([
+    ("Who are you?", []),
+    ("How are you?", []),
+    ("Can you help me?", []),
+    ("I want to know the price.", []),
+])
+
 def convert(rows):
     result = []
     for text, spans in rows:
