@@ -45,7 +45,7 @@ PRODUCTS = [
         {"name": "Sapphire Blue", "hex": "#214a8f"}], "price": 79, "tag": "EVERYDAY", "style": "sand"},
 ]
 ORDERS = [
-    {"id": "RJ-261120-1042", "tracking": "MYX782641905", "product": "Baju Kurung Classic", "variant": "Royal Blue & Gold / M", "date": "20 Nov 2026", "status": "In transit", "eta": "25 Nov 2026", "total": 89, "steps": ["Order confirmed", "Packed", "With courier", "In transit"]},
+    {"id": "RJ-261120-1042", "tracking": "MYX782641905", "product": "Baju Kurung Classic", "variant": "Royal Blue & Gold / M", "date": "07 Dec 2026", "status": "In transit", "eta": "12 Dec 2026", "total": 89, "steps": ["Order confirmed", "Packed", "With courier", "In transit"]},
     {"id": "RJ-241102-2078", "tracking": "MYX913578204", "product": "Women's Kurta Essential", "variant": "Crimson Red / L", "date": "02 Nov 2026", "status": "Delivered", "eta": "06 Nov 2026", "total": 79, "steps": ["Order confirmed", "Packed", "With courier", "Delivered"]},
 ]
 
@@ -185,6 +185,41 @@ def transcribe_with_whisper(audio_b64):
 def matching_order(text):
     upper = text.upper()
     return next((o for o in ORDERS if o["id"] in upper or o["tracking"] in upper), None)
+
+
+def catalogue_price_answer(question, context, language):
+    """Answer catalogue price questions using the selected product record."""
+    lower = question.lower()
+    price_question = re.search(
+        r"\b(?:berapa\s+harga|harga\s+berapa|berapa\s+ringgit|how\s+much|price|harga)\b",
+        lower
+    )
+    if not price_question:
+        return None
+    product = next(
+        (item for item in PRODUCTS
+         if context.get("kind") == "product" and item["id"] == context.get("id")),
+        None
+    )
+    if product is None:
+        product = next(
+            (item for item in PRODUCTS
+             if item["id"].lower() in lower or item["name"].lower() in lower),
+            None
+        )
+    if product is None:
+        reply = ("Produk mana yang anda maksudkan? Pilih produk dahulu untuk semak harga."
+                 if language == "ms" else
+                 "Which product do you mean? Select a product first so I can check its price.")
+        return {"reply": reply, "evidence": [], "type": "product_prompt"}
+    price = f"RM{float(product['price']):.2f}"
+    if language == "ms":
+        reply = f"Harga {product['name']} ialah {price}."
+    elif language == "rojak":
+        reply = f"Harga {product['name']} ialah {price} ya."
+    else:
+        reply = f"The price of {product['name']} is {price}."
+    return {"reply": reply, "evidence": [], "type": "catalogue_price"}
 
 
 def catalogue_colour_answer(question, context, language):
@@ -371,7 +406,11 @@ def _respond_base(text, context=None):
     wording = re.sub(r"^Order ID:\s*[A-Z0-9-]+\s*[—-]\s*", "", question, flags=re.I)
     lower = wording.lower()
     context = context if isinstance(context, dict) else {}
-    colour_result = catalogue_colour_answer(wording, context, detect_language(wording))
+    language = detect_language(wording)
+    price_result = catalogue_price_answer(wording, context, language)
+    if price_result:
+        return price_result
+    colour_result = catalogue_colour_answer(wording, context, language)
     if colour_result:
         return colour_result
     order = matching_order(question)
@@ -382,6 +421,25 @@ def _respond_base(text, context=None):
         return {"reply": f"I found your order {order['id']} for {order['product']} ({order['variant']}). It is {order['status'].lower()}. Parcel code: {order['tracking']}. Estimated delivery/result: {order['eta']}. What else would you like to know?", "evidence": [], "type": "order"}
     if order_terms and not detects_aspect(wording):
         return {"reply": "Sure—I can check your order. Attach it from My Orders or paste its order ID or parcel code here, and tell me what you'd like to know.", "evidence": [], "type": "order_prompt"}
+    if re.search(r"\b(cod|cash on delivery|bayar masa barang sampai)\b", lower):
+        if language == "ms":
+            reply = ("Ketersediaan Bayar Semasa Terima (COD) tidak dikonfigurasikan atau "
+                     "disahkan dalam demo ini. Sila semak kaedah pembayaran semasa checkout.")
+        elif language == "rojak":
+            reply = ("COD availability tak dikonfigurasikan atau verified dalam demo ni. "
+                     "Please check payment methods kat checkout sebelum place order.")
+        else:
+            reply = ("Cash on Delivery (COD) availability is not configured or verified in this demo. "
+                     "Please check the payment methods shown at checkout.")
+        return {"reply": reply, "evidence": [], "type": "payment_policy"}
+    if re.search(r"\b(bye|goodbye|see you|jumpa lagi|dah dulu)\b", lower):
+        if language == "ms":
+            reply = "Jumpa lagi! Terima kasih kerana menghubungi kami."
+        elif language == "rojak":
+            reply = "Bye! Thanks for chatting dengan kami. Jumpa lagi!"
+        else:
+            reply = "Goodbye! Thanks for chatting with us. Have a great day!"
+        return {"reply": reply, "evidence": [], "type": "social"}
     if re.search(r"\b(refund|return|cancel|pulangan|pulang|batalkan|bayaran balik)\b", lower):
         return {"reply": "I do not have a verified store return policy in the review dataset, so I cannot confirm the return window or conditions. Please check the seller official policy or contact the store directly.", "evidence": [], "type": "insufficient"}
     if re.search(r"\b(hi|hello|hey|hai|helo|assalamualaikum)\b", lower) and len(lower.split()) <= 4:
@@ -521,7 +579,7 @@ def respond(text, context=None):
         return {"reply": prompt, "evidence": [], "type": "spellcheck",
                 "language": language, "spelling": spelling, "suggestions": []}
     sentiment_question = bool(re.search(
-        r"\b(sentiment|satisfied|satisfaction|happy with|positive reviews|negative reviews|overall feedback|customer feedback)\b",
+        r"\b(sentiment|satisfied|satisfaction|positive reviews|negative reviews|overall feedback|customer feedback)\b",
         question.lower()
     ))
     if sentiment_question:
